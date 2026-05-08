@@ -1,3 +1,5 @@
+# ⚠️ DEPRECATED — Phase 1 single-service Dockerfile.
+# Use Dockerfile.backend and Dockerfile.frontend with docker-compose.yml instead.
 # ── Stage 1: build dependencies ──────────────────────────────────────────────
 FROM python:3.12-slim AS builder
 
