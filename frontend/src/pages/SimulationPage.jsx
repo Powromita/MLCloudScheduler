@@ -7,11 +7,19 @@ import WorkloadChart from '../charts/WorkloadChart';
 const PATTERNS = ['gradual', 'spike', 'periodic', 'combined'];
 
 const PATTERN_DESCRIPTIONS = {
-  gradual:  'Steadily increasing load — simulates user growth over time.',
-  spike:    'Sudden burst — flash sale, viral event, or DDoS scenario.',
-  periodic: 'Sinusoidal daily cycle — regular business-hours traffic.',
-  combined: 'Mix of all patterns — most realistic production simulation.',
+  gradual:       'Steadily increasing load — simulates user growth over time.',
+  spike:         'Sudden burst — flash sale, viral event, or DDoS scenario.',
+  periodic:      'Sinusoidal daily cycle — regular business-hours traffic.',
+  combined:      'Mix of all patterns — most realistic production simulation.',
 };
+
+const PATTERN_LABELS = {
+  gradual:       'Gradual',
+  spike:         'Spike',
+  periodic:      'Periodic',
+  combined:      'Combined',
+};
+
 
 export default function SimulationPage() {
   const [form,    setForm]    = useState({ pattern: 'combined', steps: 200, seed: 42, label: '' });
@@ -24,7 +32,23 @@ export default function SimulationPage() {
   const [displayedSteps, setDisplayedSteps] = useState([]);
   const intervalRef = useRef(null);
 
+  const [previewData, setPreviewData] = useState(null);
+
   useEffect(() => { fetchRuns(); }, []);
+
+  // Fetch preview when pattern changes to a trace
+  useEffect(() => {
+    if (form.pattern.includes('_trace')) {
+      setPreviewData(null);
+      setLoading(true);
+      simulationAPI.previewTrace(form.pattern)
+        .then(res => setPreviewData({ pattern: form.pattern, datapoints: res.data }))
+        .catch(e => toast.error('Failed to load trace preview'))
+        .finally(() => setLoading(false));
+    } else {
+      setPreviewData(null);
+    }
+  }, [form.pattern]);
 
   const fetchRuns = () =>
     simulationAPI.listRuns().then(r => setRuns(r.data)).catch(console.error);
@@ -48,6 +72,7 @@ export default function SimulationPage() {
     try {
       const res = await simulationAPI.getRun(id);
       setSelected(res.data);
+      setPreviewData(null); // Clear preview when selecting a run
       setDisplayedSteps([]);
     } catch { toast.error('Failed to load run'); }
   };
@@ -95,9 +120,11 @@ export default function SimulationPage() {
   }, [liveMode, selected]);
 
   /* ── Chart data: live mode shows progressive reveal, normal shows all ── */
-  const chartData = liveMode && displayedSteps.length > 0
+  const chartData = previewData ? previewData.datapoints : (liveMode && displayedSteps.length > 0
     ? displayedSteps
-    : selected?.datapoints;
+    : selected?.datapoints);
+    
+  const isTrace = form.pattern.includes('_trace');
 
   return (
     <div>
@@ -118,7 +145,7 @@ export default function SimulationPage() {
             <select className="form-control"
               value={form.pattern}
               onChange={e => setForm(f => ({...f, pattern: e.target.value}))}>
-              {PATTERNS.map(p => <option key={p} value={p}>{p.charAt(0).toUpperCase()+p.slice(1)}</option>)}
+              {PATTERNS.map(p => <option key={p} value={p}>{PATTERN_LABELS[p] || p}</option>)}
             </select>
             <div style={{ marginTop: 8, padding: '8px 12px', background:'var(--bg-input)',
                           borderRadius: 'var(--radius-sm)', fontSize: 12, color:'var(--text-muted)' }}>
@@ -127,14 +154,14 @@ export default function SimulationPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Steps (Time Points)</label>
+            <label className="form-label">{isTrace ? 'Number of Steps to Extract' : 'Steps (Time Points)'}</label>
             <input type="number" className="form-control"
-              min={50} max={1000} value={form.steps}
+              min={50} max={isTrace ? 10000 : 1000} value={form.steps}
               onChange={e => setForm(f => ({...f, steps: +e.target.value}))} />
           </div>
 
           <div className="form-group">
-            <label className="form-label">Random Seed</label>
+            <label className="form-label">{isTrace ? 'Start Index (e.g. 5)' : 'Random Seed'}</label>
             <input type="number" className="form-control"
               min={0} max={99999} value={form.seed}
               onChange={e => setForm(f => ({...f, seed: +e.target.value}))} />
@@ -150,11 +177,11 @@ export default function SimulationPage() {
 
           <button className="btn btn-primary btn-lg" style={{width:'100%'}}
             onClick={handleGenerate} disabled={loading}>
-            {loading ? <><span className="loading-spinner"/>&nbsp;Generating…</> : 'Generate Workload'}
+            {loading ? <><span className="loading-spinner"/>&nbsp;{isTrace ? 'Extracting Data…' : 'Generating…'}</> : (isTrace ? 'Extract Selection to Database' : 'Generate Workload')}
           </button>
 
           {/* Live Mode toggle */}
-          {selected?.datapoints && (
+          {selected?.datapoints && !previewData && (
             <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 10,
                           padding: '10px 14px', background: 'var(--bg-input)',
                           borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
@@ -179,26 +206,33 @@ export default function SimulationPage() {
 
         {/* Pattern preview */}
         <div className="card">
-          <div className="section-title">Pattern Preview — {form.pattern}</div>
+          <div className="section-title">
+            {previewData ? `Full Trace Preview (Downsampled)` : `Pattern Preview — ${form.pattern}`}
+          </div>
           {chartData ? (
-            <WorkloadChart records={chartData} title={`${selected.pattern} | ${selected.steps} steps`} />
+            <WorkloadChart records={chartData} title={previewData ? `${PATTERN_LABELS[previewData.pattern]} Overview` : `${selected.pattern} | ${selected.steps} steps`} />
           ) : (
             <div className="empty-state">
               <span className="empty-state-icon">—</span>
-              <span>Generate a workload to preview the chart</span>
+              <span>Generate a workload or select a trace to preview</span>
             </div>
           )}
-          {selected && (
+          {selected && !previewData && (
             <div style={{ marginTop: 16, display:'flex', gap:8, flexWrap:'wrap' }}>
               {[
                 ['Pattern',  selected.pattern],
                 ['Steps',    selected.steps],
-                ['Seed',     selected.seed],
+                [isTrace ? 'Start Idx' : 'Seed', selected.seed],
                 ['ID',       `#${selected.id}`],
                 ['Resources', 'CPU · Memory · Network'],
               ].map(([k,v]) => (
                 <span key={k} className="badge badge-blue">{k}: {v}</span>
               ))}
+            </div>
+          )}
+          {previewData && (
+            <div style={{ marginTop: 16, fontSize: 13, color: 'var(--text-muted)' }}>
+              Select your desired <strong>Start Index</strong> and <strong>Number of Steps</strong> on the left, then click <strong>Extract Selection</strong> to save the chunk to the database.
             </div>
           )}
         </div>
