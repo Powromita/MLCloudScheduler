@@ -16,7 +16,7 @@ const MODEL_META = {
 function MetricCard({ model, metrics }) {
   const m    = MODEL_META[model];
   const data = metrics?.[model];
-  const ready = data?.ready !== false && data?.r2 != null;
+  const ready = Boolean(data && (data.ready !== false || data.r2 != null || data.rmse != null || data.mae != null || data.accuracy != null));
   return (
     <div className="card" style={{ borderTop: `3px solid ${m.color}` }}>
       <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:12 }}>
@@ -127,10 +127,43 @@ export default function ModelComparisonPage() {
   const handleCompare = async () => {
     setLoading(true);
     try {
-      const res = await mlAPI.compareModels(form);
+      // If the user selected a saved dataset, prefer its params so "Use Selected Dataset"
+      // is guaranteed to be applied even if setForm has not flushed yet.
+      const selectedRun = workloadRuns.find(run => String(run.id) === String(selectedDatasetId));
+      const params = selectedRun ? { pattern: selectedRun.pattern, steps: selectedRun.steps, seed: selectedRun.seed } : form;
+      const res = await mlAPI.compareModels(params);
       setResult(res.data);
       toast.success(`Comparison done — Best: ${res.data.best_model?.toUpperCase()}`);
+      // Refresh server-side comparison history and also persist a quick client-side entry
       mlAPI.comparisonList().then(r => setHistory(r.data)).catch(() => {});
+
+      try {
+        // Save into local model-history (same shape as FindingsPage uses)
+        const metrics = res.data.metrics || {};
+        const entry = {
+          timestamp: new Date().toISOString(),
+          pattern: params.pattern, steps: params.steps, seed: params.seed,
+          lstm_r2: metrics.lstm?.r2 ?? null,
+          gbr_r2: metrics.gbr?.r2 ?? null,
+          arima_r2: metrics.arima?.r2 ?? null,
+          combined_r2: metrics.combined?.r2 ?? null,
+          lstm_accuracy: metrics.lstm?.accuracy ?? null,
+          gbr_accuracy: metrics.gbr?.accuracy ?? null,
+          arima_accuracy: metrics.arima?.accuracy ?? null,
+          combined_accuracy: metrics.combined?.accuracy ?? null,
+          best_model: res.data.best_model || '',
+          full_data: res.data,
+        };
+        const key = 'model_accuracy_history';
+        const raw = localStorage.getItem(key);
+        const hist = raw ? JSON.parse(raw) : [];
+        hist.unshift(entry);
+        if (hist.length > 10) hist.length = 10;
+        localStorage.setItem(key, JSON.stringify(hist));
+      } catch (err) {
+        // non-fatal
+        console.error('Failed to persist comparison to local history', err);
+      }
     } catch (e) {
       toast.error(e.response?.data?.error || 'Comparison failed');
     } finally {
