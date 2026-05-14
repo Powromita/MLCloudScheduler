@@ -1,7 +1,7 @@
 // src/pages/ModelComparisonPage.jsx — Phase 2: per-resource metrics + live API data
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { mlAPI } from '../services/api';
+import { mlAPI, simulationAPI } from '../services/api';
 import ForecastChart  from '../charts/ForecastChart';
 import ModelRadarChart from '../charts/RadarChart';
 import BarCompareChart from '../charts/BarCompareChart';
@@ -31,7 +31,7 @@ function MetricCard({ model, metrics }) {
       </div>
       {ready ? (
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:8 }}>
-          {[['R²', data.r2?.toFixed(4), m.color], ['RMSE', data.rmse?.toFixed(4), 'var(--text-secondary)'], ['MAE', data.mae?.toFixed(4), 'var(--text-muted)']].map(([lbl, val, col]) => (
+          {[['R²', data.r2?.toFixed(4), m.color], ['Accuracy', data.accuracy != null ? (data.accuracy*100).toFixed(2) + '%' : null, 'var(--text-primary)'], ['RMSE', data.rmse?.toFixed(4), 'var(--text-secondary)'], ['MAE', data.mae?.toFixed(4), 'var(--text-muted)']].map(([lbl, val, col]) => (
             <div key={lbl} style={{ textAlign:'center', background:'var(--bg-input)',
                                     borderRadius:'var(--radius-sm)', padding:'8px 4px' }}>
               <div style={{ fontSize:10, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.07em' }}>{lbl}</div>
@@ -44,6 +44,21 @@ function MetricCard({ model, metrics }) {
           Train this model to see metrics
         </div>
       )}
+      {(data?.cpu_r2 != null || data?.mem_r2 != null || data?.net_r2 != null) && (
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:8, marginTop:12 }}>
+          {[
+            ['CPU R²', data.cpu_r2],
+            ['MEM R²', data.mem_r2],
+            ['NET R²', data.net_r2],
+          ].map(([lbl, val]) => (
+            <div key={lbl} style={{ textAlign:'center', background:'var(--bg-input)',
+                                    borderRadius:'var(--radius-sm)', padding:'8px 4px' }}>
+              <div style={{ fontSize:10, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.07em' }}>{lbl}</div>
+              <div style={{ fontSize:16, fontWeight:800, color:'var(--text-primary)', fontVariantNumeric:'tabular-nums' }}>{val?.toFixed(4) ?? '—'}</div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -53,6 +68,9 @@ export default function ModelComparisonPage() {
   const [result,     setResult]     = useState(null);
   const [status,     setStatus]     = useState(null);
   const [history,    setHistory]    = useState([]);
+  const [workloadRuns, setWorkloadRuns] = useState([]);
+  const [workloadRunsLoading, setWorkloadRunsLoading] = useState(false);
+  const [selectedDatasetId, setSelectedDatasetId] = useState('');
   const [loading,    setLoading]    = useState(false);
   const [trainState, setTrainState] = useState({});
   const [visible,    setVisible]    = useState(['actual','gbr','lstm','arima','combined']);
@@ -61,6 +79,11 @@ export default function ModelComparisonPage() {
   useEffect(() => {
     fetchStatus();
     mlAPI.comparisonList().then(r => setHistory(r.data)).catch(console.error);
+    setWorkloadRunsLoading(true);
+    simulationAPI.listRuns()
+      .then(r => setWorkloadRuns(r.data || []))
+      .catch(() => setWorkloadRuns([]))
+      .finally(() => setWorkloadRunsLoading(false));
   }, []);
 
   const fetchStatus = () =>
@@ -117,6 +140,16 @@ export default function ModelComparisonPage() {
 
   const toggleModel = (m) => setVisible(v =>
     v.includes(m) ? v.filter(x => x !== m) : [...v, m]);
+
+  const loadWorkloadDataset = () => {
+    const selectedRun = workloadRuns.find(run => String(run.id) === String(selectedDatasetId));
+    if (!selectedRun) {
+      toast.error('Choose a saved dataset first');
+      return;
+    }
+    setForm({ pattern: selectedRun.pattern, steps: selectedRun.steps, seed: selectedRun.seed });
+    toast.success(`Loaded dataset from ${new Date(selectedRun.created_at).toLocaleString()}`);
+  };
 
   const statuses = status?.statuses || {};
   const metrics  = result?.metrics;
@@ -239,6 +272,38 @@ export default function ModelComparisonPage() {
         </div>
       </div>
 
+      <div className="card" style={{ marginBottom:24 }}>
+        <div className="section-title">Saved Workload Datasets</div>
+        {workloadRunsLoading ? (
+          <div className="empty-state">
+            <span className="empty-state-icon">—</span>
+            <span>Loading saved datasets…</span>
+          </div>
+        ) : workloadRuns.length === 0 ? (
+          <div className="empty-state">
+            <span className="empty-state-icon">—</span>
+            <span>No saved datasets yet. Generate one in Simulation or Real-World Datasets first.</span>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap' }}>
+            <div className="form-group" style={{ marginBottom: 0, flex: 1, minWidth: 280 }}>
+              <label className="form-label">Choose dataset by timestamp</label>
+              <select className="form-control" value={selectedDatasetId} onChange={e => setSelectedDatasetId(e.target.value)}>
+                <option value="">Select a saved dataset</option>
+                {workloadRuns.map(run => (
+                  <option key={run.id} value={run.id}>
+                    {new Date(run.created_at).toLocaleString()} · {run.pattern} · {run.steps} steps · seed {run.seed}{run.label ? ` · ${run.label}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button className="btn btn-outline" onClick={loadWorkloadDataset} disabled={!selectedDatasetId}>
+              Use Selected Dataset
+            </button>
+          </div>
+        )}
+      </div>
+
       {result && (
         <>
           {/* Best model banner */}
@@ -265,11 +330,11 @@ export default function ModelComparisonPage() {
           <div className="card" style={{ marginBottom:24 }}>
             <div className="section-title">Performance Metrics — All Models</div>
             <div className="table-wrap">
-              <table>
+              <table style={{ minWidth: 1180 }}>
                 <thead>
                   <tr>
                     <th>Model</th><th>Architecture</th>
-                    <th>R² Score ↑</th><th>RMSE ↓</th><th>MAE ↓</th><th>Status</th>
+                    <th>R² Score ↑</th><th>Accuracy ↑</th><th>RMSE ↓</th><th>MAE ↓</th><th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -288,6 +353,9 @@ export default function ModelComparisonPage() {
                         <td style={{ fontSize:12, color:'var(--text-muted)' }}>{m.desc}</td>
                         <td style={{ color: d?.r2 >= 0.9 ? 'var(--green)' : d?.r2 >= 0.7 ? 'var(--yellow)' : 'var(--red)', fontWeight:700 }}>
                           {d?.r2?.toFixed(4) ?? '—'}
+                        </td>
+                        <td style={{ color: d?.accuracy != null ? (d.accuracy >= 0.9 ? 'var(--green)' : 'var(--text-secondary)') : 'var(--text-muted)', fontWeight:700 }}>
+                          {d?.accuracy != null ? (d.accuracy*100).toFixed(2) + '%' : '—'}
                         </td>
                         <td>{d?.rmse?.toFixed(4) ?? '—'}</td>
                         <td>{d?.mae?.toFixed(4) ?? '—'}</td>
@@ -405,15 +473,16 @@ export default function ModelComparisonPage() {
             <span className="badge badge-blue">{history.length} runs</span>
           </div>
           <div className="table-wrap">
-            <table>
+            <table style={{ minWidth: 1320 }}>
               <thead>
-                <tr><th>ID</th><th>Pattern</th><th>GBR R²</th><th>LSTM R²</th><th>ARIMA R²</th><th>Combined R²</th><th>Best</th><th>Created</th></tr>
+                <tr><th>ID</th><th>Pattern</th><th>Seed</th><th>GBR R²</th><th>LSTM R²</th><th>ARIMA R²</th><th>Combined R²</th><th>Best</th><th>Created</th></tr>
               </thead>
               <tbody>
                 {history.map(h => (
                   <tr key={h.id}>
                     <td>#{h.id}</td>
                     <td><span className={`badge badge-${h.pattern==='spike'?'red':h.pattern==='gradual'?'green':h.pattern==='periodic'?'yellow':'purple'}`}>{h.pattern}</span></td>
+                    <td>{h.seed}</td>
                     <td style={{color:'var(--accent)', fontWeight:600}}>{h.gbr_r2?.toFixed(4) ?? '—'}</td>
                     <td style={{color:'var(--purple)', fontWeight:600}}>{h.lstm_r2?.toFixed(4) ?? '—'}</td>
                     <td style={{color:'var(--yellow)', fontWeight:600}}>{h.arima_r2?.toFixed(4) ?? '—'}</td>

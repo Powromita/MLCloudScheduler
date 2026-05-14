@@ -28,12 +28,13 @@ export default function ModelRadarChart({ metrics }) {
 
   const datasets = models.map(m => {
     const r2       = Math.max(0, metrics[m].r2   ?? 0) * 100;
+    const accuracy = Math.max(0, (metrics[m].accuracy ?? 0)) * 100;
     const rmseAcc  = (1 - (metrics[m].rmse ?? 0) / maxRmse) * 100;
     const maeAcc   = (1 - (metrics[m].mae  ?? 0) / maxMae)  * 100;
     const col      = colors[m] || 'rgba(148,163,184,';
     return {
       label:           m.toUpperCase(),
-      data:            [r2, rmseAcc, maeAcc, r2 * 0.9, rmseAcc * 0.95],
+      data:            [r2, accuracy, rmseAcc, maeAcc, r2 * 0.9],
       backgroundColor: `${col}0.15)`,
       borderColor:     `${col}0.9)`,
       borderWidth:     2,
@@ -43,7 +44,7 @@ export default function ModelRadarChart({ metrics }) {
   });
 
   const data = {
-    labels: ['R² Score', 'RMSE Accuracy', 'MAE Accuracy', 'Fit Quality', 'Stability'],
+    labels: ['R² Score', 'Accuracy', 'RMSE Accuracy', 'MAE Accuracy', 'Fit Quality'],
     datasets,
   };
 

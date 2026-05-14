@@ -21,8 +21,14 @@ class AnomalyLogSummaryView(APIView):
     def get(self, request):
         total = AnomalyLogEntry.objects.count()
         anomalies = AnomalyLogEntry.objects.filter(is_anomaly=True).count()
+        z_flags = AnomalyLogEntry.objects.filter(z_score_flag=True).count()
+        iforest_flags = AnomalyLogEntry.objects.filter(iforest_flag=True).count()
         return Response({
             "total_checked": total,
             "total_anomalies": anomalies,
             "anomaly_rate": round(anomalies / max(total, 1) * 100, 2),
+            "z_score_flags": z_flags,
+            "iforest_flags": iforest_flags,
+            "predictive_entries": AnomalyLogEntry.objects.filter(scheduler_type="predictive").count(),
+            "reactive_entries": AnomalyLogEntry.objects.filter(scheduler_type="reactive").count(),
         })

@@ -15,7 +15,9 @@ export const simulationAPI = {
   listRuns: () => api.get('/simulation/runs/'),
   getRun:   (id) => api.get(`/simulation/runs/${id}/`),
   deleteRun:(id) => api.delete(`/simulation/runs/${id}/`),
-  previewTrace: (pattern) => api.get('/simulation/trace-preview/', { params: { pattern } }),
+  previewTrace: (pattern, steps, seed) => api.get('/simulation/trace-preview/', {
+    params: { pattern, steps, seed },
+  }),
 };
 
 // ── Scheduler ───────────────────────────────────────────────

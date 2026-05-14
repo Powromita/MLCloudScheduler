@@ -38,7 +38,7 @@ const OPTIONS = {
 export default function WorkloadChart({ records, title = 'Workload Over Time' }) {
   if (!records || records.length === 0) return null;
 
-  const labels = records.map(r => r.time_step);
+  const labels = records.map((r, index) => r.time_step ?? r.timestamp ?? index);
   const datasets = [
     {
       label: 'CPU',

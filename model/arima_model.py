@@ -31,6 +31,16 @@ warnings.filterwarnings("ignore", message=".*Maximum Likelihood.*")
 RESOURCE_NAMES = ["cpu", "memory", "network"]
 
 
+def _fit_arima_safe(series, order):
+    from statsmodels.tsa.arima.model import ARIMA
+    from statsmodels.tools.sm_exceptions import ConvergenceWarning
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ConvergenceWarning)
+        warnings.simplefilter("ignore")
+        return ARIMA(series, order=order).fit()
+
+
 class ARIMAForecaster:
     """
     Multi-resource ARIMA wrapper with per-channel order selection,
@@ -64,7 +74,6 @@ class ARIMAForecaster:
         dict
             Per-resource and overall R², RMSE, MAE.
         """
-        from statsmodels.tsa.arima.model import ARIMA
         from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 
         # Backward compatibility: promote 1-D to 2-D
@@ -93,7 +102,7 @@ class ARIMAForecaster:
                 for d in range(0, 2):
                     for q in range(0, 4):
                         try:
-                            m = ARIMA(series_train, order=(p, d, q)).fit()
+                            m = _fit_arima_safe(series_train, (p, d, q))
                             if m.aic < best_aic:
                                 best_aic   = m.aic
                                 best_order = (p, d, q)
@@ -111,7 +120,7 @@ class ARIMAForecaster:
             predictions = []
             for t in range(min(len(series_test), 300)):
                 try:
-                    m    = ARIMA(history, order=best_order).fit()
+                    m = _fit_arima_safe(history, best_order)
                     yhat = m.forecast(steps=1)[0]
                 except Exception:
                     yhat = history[-1]
@@ -160,8 +169,6 @@ class ARIMAForecaster:
         """
         if not self._ready:
             raise RuntimeError("ARIMA not trained. Call fit() first.")
-        from statsmodels.tsa.arima.model import ARIMA
-
         # Handle backward compatibility: 1-D input
         if isinstance(history, list):
             history = np.array(history, dtype=np.float64)
@@ -181,7 +188,7 @@ class ARIMAForecaster:
             series = history[:, f_idx].tolist()
             order  = self._orders[f_idx] if f_idx < len(self._orders) else self.default_order
             try:
-                m = ARIMA(series, order=order).fit()
+                m = _fit_arima_safe(series, order)
                 forecast = m.forecast(steps=steps)
                 result[:, f_idx] = np.clip(forecast.values if hasattr(forecast, 'values') else forecast, 0, 100)
             except Exception:

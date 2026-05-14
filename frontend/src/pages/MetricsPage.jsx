@@ -62,6 +62,9 @@ export default function MetricsPage() {
                 <StatBox label="Total Scheduler Runs" value={overall?.total_runs} />
                 <StatBox label="Avg Overload Rate" value={overall?.avg_overload?.toFixed(2)+'%'} color="var(--red)" />
                 <StatBox label="Avg CPU Usage" value={overall?.avg_cpu?.toFixed(2)+'%'} />
+                <StatBox label="Avg Memory Usage" value={overall?.avg_memory?.toFixed(2)+'%'} />
+                <StatBox label="Avg Network Usage" value={overall?.avg_network?.toFixed(2)+'%'} />
+                <StatBox label="Avg Capacity" value={overall?.avg_capacity?.toFixed(2)} />
               </div>
 
               <div className="grid-2">
@@ -69,20 +72,26 @@ export default function MetricsPage() {
                   <div style={{ fontWeight:700, color:'var(--text-secondary)', fontSize:13, marginBottom:8 }}>
                     Reactive (Baseline)
                   </div>
-                  <div className="grid-2">
+                  <div className="grid-3">
                     <StatBox label="Runs"         value={react?.total_runs} />
                     <StatBox label="Avg Overload" value={react?.avg_overload?.toFixed(2)+'%'} color="var(--red)" />
                     <StatBox label="Avg CPU"      value={react?.avg_cpu?.toFixed(2)+'%'} />
+                    <StatBox label="Avg Memory"   value={react?.avg_memory?.toFixed(2)+'%'} />
+                    <StatBox label="Avg Network"  value={react?.avg_network?.toFixed(2)+'%'} />
+                    <StatBox label="Avg Capacity" value={react?.avg_capacity?.toFixed(2)} />
                   </div>
                 </div>
                 <div>
                   <div style={{ fontWeight:700, color:'var(--text-secondary)', fontSize:13, marginBottom:8 }}>
                     Predictive (Proposed)
                   </div>
-                  <div className="grid-2">
+                  <div className="grid-3">
                     <StatBox label="Runs"         value={pred?.total_runs} />
                     <StatBox label="Avg Overload" value={pred?.avg_overload?.toFixed(2)+'%'} color="var(--green)" />
                     <StatBox label="Avg CPU"      value={pred?.avg_cpu?.toFixed(2)+'%'} />
+                    <StatBox label="Avg Memory"   value={pred?.avg_memory?.toFixed(2)+'%'} />
+                    <StatBox label="Avg Network"  value={pred?.avg_network?.toFixed(2)+'%'} />
+                    <StatBox label="Avg Capacity" value={pred?.avg_capacity?.toFixed(2)} />
                   </div>
                 </div>
               </div>
@@ -125,12 +134,12 @@ export default function MetricsPage() {
               </div>
             ) : (
               <div className="table-wrap">
-                <table>
+                <table style={{ minWidth: 1250 }}>
                   <thead>
                     <tr>
                       <th>ID</th><th>Type</th><th>Pattern</th><th>Steps</th>
-                      <th>Overloads</th><th>Overload%</th><th>Avg CPU</th>
-                      <th>Avg Cap</th><th>Cost</th><th>↑ Up</th><th>↓ Down</th>
+                      <th>Overloads</th><th>Overload%</th><th>Avg CPU</th><th>Avg Memory</th><th>Avg Network</th>
+                      <th>Avg Cap</th><th>Cost</th><th>↑ Up</th><th>↓ Down</th><th>Created</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -153,10 +162,13 @@ export default function MetricsPage() {
                         </td>
                         <td>{r.overload_rate?.toFixed(1)}%</td>
                         <td>{r.avg_cpu?.toFixed(1)}%</td>
+                        <td>{r.avg_memory?.toFixed(1)}%</td>
+                        <td>{r.avg_network?.toFixed(1)}%</td>
                         <td>{r.avg_capacity?.toFixed(1)}</td>
                         <td>{r.total_cost?.toFixed(0)}</td>
                         <td>{r.scale_up_count}</td>
                         <td>{r.scale_down_count}</td>
+                        <td style={{ fontSize: 12 }}>{new Date(r.created_at).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>

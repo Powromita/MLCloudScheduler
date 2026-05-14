@@ -7,7 +7,7 @@ from rest_framework import status
 
 from .models import EvaluationResult
 from .serializers import EvaluationResultSerializer, RunEvaluationSerializer
-from .services import run_full_evaluation, get_latest_comparison
+from .services import run_full_evaluation, get_latest_comparison, serialize_evaluation_result
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ class EvaluationListView(APIView):
 
     def get(self, request):
         results = EvaluationResult.objects.all()[:50]
-        return Response(EvaluationResultSerializer(results, many=True).data)
+        return Response([serialize_evaluation_result(result) for result in results])
 
 
 class EvaluationComparisonView(APIView):

@@ -41,6 +41,7 @@ def trigger_training(model_type: str = "gbr") -> ModelTrainingRun:
             record.rmse      = float(metrics["rmse"])   if metrics.get("rmse")  is not None else None
             record.mae       = float(metrics["mae"])    if metrics.get("mae")   is not None else None
             record.r2        = float(metrics["r2"])     if metrics.get("r2")    is not None else None
+            record.accuracy   = float(metrics["accuracy"]) if metrics.get("accuracy") is not None else None
             record.status    = "completed"
             # Store extra info (per-resource metrics, weights, etc.)
             extra = {}
@@ -153,6 +154,7 @@ def get_model_status() -> dict:
             "r2":          latest.r2          if latest else None,
             "rmse":        latest.rmse        if latest else None,
             "mae":         latest.mae         if latest else None,
+            "accuracy":    (latest.extra_info.get('accuracy') if latest and isinstance(latest.extra_info, dict) else None),
             "extra_info":  latest.extra_info  if latest else {},
             "finished_at": latest.finished_at.isoformat() if (latest and latest.finished_at) else None,
         }
@@ -232,10 +234,18 @@ def _compute_live_metrics(workload_mv: np.ndarray, model_type: str,
     overall_rmse = float(np.sqrt(mean_squared_error(a_all, p_all)))
     overall_mae = float(mean_absolute_error(a_all, p_all))
 
+    # Accuracy: percentage of predictions within relative tolerance (10%)
+    try:
+        within_tol = np.isclose(p_all, a_all, rtol=0.10, atol=1e-3)
+        accuracy = float(np.mean(within_tol))
+    except Exception:
+        accuracy = 0.0
+
     return {
         "r2": round(overall_r2, 4),
         "rmse": round(overall_rmse, 4),
         "mae": round(overall_mae, 4),
+        "accuracy": round(accuracy, 4),
         "cpu_r2": round(cpu_r2, 4),
         "cpu_rmse": round(cpu_rmse, 4),
         "mem_r2": round(mem_r2, 4),
@@ -303,10 +313,14 @@ def compare_all_models(pattern: str = "combined", steps: int = 300, seed: int = 
     comp = ModelComparisonResult.objects.create(
         series_length=len(workload_mv), pattern=pattern, seed=seed, best_model=best,
         gbr_rmse=metrics["gbr"].get("rmse"),      gbr_mae=metrics["gbr"].get("mae"),      gbr_r2=metrics["gbr"].get("r2"),
+        gbr_accuracy=metrics["gbr"].get("accuracy"),
         lstm_rmse=metrics["lstm"].get("rmse"),     lstm_mae=metrics["lstm"].get("mae"),     lstm_r2=metrics["lstm"].get("r2"),
+        lstm_accuracy=metrics["lstm"].get("accuracy"),
         arima_rmse=metrics["arima"].get("rmse"),   arima_mae=metrics["arima"].get("mae"),   arima_r2=metrics["arima"].get("r2"),
+        arima_accuracy=metrics["arima"].get("accuracy"),
         combined_rmse=metrics["combined"].get("rmse"), combined_mae=metrics["combined"].get("mae"),
         combined_r2=metrics["combined"].get("r2"),
+        combined_accuracy=metrics["combined"].get("accuracy"),
     )
 
     return {"id": comp.id, "metrics": metrics, "chart": chart, "best_model": best}

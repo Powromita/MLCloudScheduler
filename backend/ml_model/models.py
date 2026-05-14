@@ -19,6 +19,7 @@ class ModelTrainingRun(models.Model):
     rmse        = models.FloatField(null=True, blank=True)
     mae         = models.FloatField(null=True, blank=True)
     r2          = models.FloatField(null=True, blank=True)
+    accuracy    = models.FloatField(null=True, blank=True)
     extra_info  = models.JSONField(default=dict, blank=True)   # stores w_lstm/w_arima for combined
     error_msg   = models.TextField(blank=True, default="")
     started_at  = models.DateTimeField(auto_now_add=True)
@@ -42,18 +43,22 @@ class ModelComparisonResult(models.Model):
     gbr_rmse  = models.FloatField(null=True, blank=True)
     gbr_mae   = models.FloatField(null=True, blank=True)
     gbr_r2    = models.FloatField(null=True, blank=True)
+    gbr_accuracy = models.FloatField(null=True, blank=True)
     # LSTM
     lstm_rmse = models.FloatField(null=True, blank=True)
     lstm_mae  = models.FloatField(null=True, blank=True)
     lstm_r2   = models.FloatField(null=True, blank=True)
+    lstm_accuracy = models.FloatField(null=True, blank=True)
     # ARIMA
     arima_rmse = models.FloatField(null=True, blank=True)
     arima_mae  = models.FloatField(null=True, blank=True)
     arima_r2   = models.FloatField(null=True, blank=True)
+    arima_accuracy = models.FloatField(null=True, blank=True)
     # Combined
     combined_rmse = models.FloatField(null=True, blank=True)
     combined_mae  = models.FloatField(null=True, blank=True)
     combined_r2   = models.FloatField(null=True, blank=True)
+    combined_accuracy = models.FloatField(null=True, blank=True)
 
     best_model = models.CharField(max_length=32, default="")
 

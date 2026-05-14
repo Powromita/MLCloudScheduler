@@ -41,7 +41,7 @@ export default function SimulationPage() {
     if (form.pattern.includes('_trace')) {
       setPreviewData(null);
       setLoading(true);
-      simulationAPI.previewTrace(form.pattern)
+      simulationAPI.previewTrace(form.pattern, form.steps, form.seed)
         .then(res => setPreviewData({ pattern: form.pattern, datapoints: res.data }))
         .catch(e => toast.error('Failed to load trace preview'))
         .finally(() => setLoading(false));

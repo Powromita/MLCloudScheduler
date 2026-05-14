@@ -6,8 +6,9 @@ import {
   BarElement, Legend, Tooltip,
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
-import { mlAPI, schedulerAPI } from '../services/api';
+import { mlAPI, schedulerAPI, simulationAPI } from '../services/api';
 import ForecastChart from '../charts/ForecastChart';
+import { WorkloadComparisonChart } from '../charts/ComparisonChart';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Legend, Tooltip);
 
@@ -47,6 +48,9 @@ function clearHistory(key) {
 
 export default function FindingsPage() {
   const [tab, setTab] = useState('scheduler');
+  const [workloadRuns, setWorkloadRuns] = useState([]);
+  const [workloadRunsLoading, setWorkloadRunsLoading] = useState(false);
+  const [selectedDatasetId, setSelectedDatasetId] = useState('');
 
   // Scheduler comparison state
   const [pattern, setPattern] = useState('gradual');
@@ -78,7 +82,27 @@ export default function FindingsPage() {
   useEffect(() => {
     setSchedHistory(loadHistory(SCHED_HISTORY_KEY));
     setModelHistory(loadHistory(MODEL_HISTORY_KEY));
+    setWorkloadRunsLoading(true);
+    simulationAPI.listRuns()
+      .then(r => setWorkloadRuns(r.data || []))
+      .catch(() => setWorkloadRuns([]))
+      .finally(() => setWorkloadRunsLoading(false));
   }, []);
+
+  const loadWorkloadDataset = () => {
+    const selectedRun = workloadRuns.find(run => String(run.id) === String(selectedDatasetId));
+    if (!selectedRun) {
+      toast.error('Choose a saved dataset first');
+      return;
+    }
+    setPattern(selectedRun.pattern);
+    setSteps(selectedRun.steps);
+    setSeed(selectedRun.seed);
+    setMPattern(selectedRun.pattern);
+    setMSteps(selectedRun.steps);
+    setMSeed(selectedRun.seed);
+    toast.success(`Loaded dataset from ${new Date(selectedRun.created_at).toLocaleString()}`);
+  };
 
   const runSchedulerComparison = async () => {
     setRunning(true);
@@ -114,17 +138,21 @@ export default function FindingsPage() {
       toast.success('Model comparison complete');
 
       // Persist to history
-      const metrics = res.data.metrics || {};
-      const entry = {
-        timestamp: new Date().toISOString(),
-        pattern: mPattern, steps: mSteps, seed: mSeed,
-        lstm_r2: metrics.lstm?.r2 ?? null,
-        gbr_r2: metrics.gbr?.r2 ?? null,
-        arima_r2: metrics.arima?.r2 ?? null,
-        combined_r2: metrics.combined?.r2 ?? null,
-        best_model: res.data.best_model || '',
-        full_data: res.data,
-      };
+        const metrics = res.data.metrics || {};
+        const entry = {
+          timestamp: new Date().toISOString(),
+          pattern: mPattern, steps: mSteps, seed: mSeed,
+          lstm_r2: metrics.lstm?.r2 ?? null,
+          gbr_r2: metrics.gbr?.r2 ?? null,
+          arima_r2: metrics.arima?.r2 ?? null,
+          combined_r2: metrics.combined?.r2 ?? null,
+          lstm_accuracy: metrics.lstm?.accuracy ?? null,
+          gbr_accuracy: metrics.gbr?.accuracy ?? null,
+          arima_accuracy: metrics.arima?.accuracy ?? null,
+          combined_accuracy: metrics.combined?.accuracy ?? null,
+          best_model: res.data.best_model || '',
+          full_data: res.data,
+        };
       const updated = saveHistory(MODEL_HISTORY_KEY, entry);
       setModelHistory(updated);
     } catch (e) { toast.error('Failed'); }
@@ -219,6 +247,44 @@ export default function FindingsPage() {
     );
   };
 
+  const renderSavedDatasets = () => (
+    <div className="card" style={{ marginBottom: 20 }}>
+      <div className="section-title">Saved Workload Datasets</div>
+      {workloadRunsLoading ? (
+        <div className="empty-state">
+          <span className="empty-state-icon">—</span>
+          <span>Loading saved datasets…</span>
+        </div>
+      ) : workloadRuns.length === 0 ? (
+        <div className="empty-state">
+          <span className="empty-state-icon">—</span>
+          <span>No saved datasets yet. Generate one in Simulation or Real-World Datasets first.</span>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap' }}>
+          <div className="form-group" style={{ marginBottom: 0, flex: 1, minWidth: 280 }}>
+            <label className="form-label">Choose dataset by timestamp</label>
+            <select
+              className="form-control"
+              value={selectedDatasetId}
+              onChange={e => setSelectedDatasetId(e.target.value)}
+            >
+              <option value="">Select a saved dataset</option>
+              {workloadRuns.map(run => (
+                <option key={run.id} value={run.id}>
+                  {new Date(run.created_at).toLocaleString()} · {run.pattern} · {run.steps} steps · seed {run.seed}{run.label ? ` · ${run.label}` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button className="btn btn-outline" onClick={loadWorkloadDataset} disabled={!selectedDatasetId}>
+            Use Selected Dataset
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div>
       <div className="page-header">
@@ -236,6 +302,8 @@ export default function FindingsPage() {
           Model Accuracy
         </button>
       </div>
+
+      {renderSavedDatasets()}
 
       {tab === 'scheduler' && (
         <>
@@ -299,6 +367,12 @@ export default function FindingsPage() {
                   </table>
                 </div>
               </div>
+
+              {r.actions?.length && p.actions?.length && (
+                <div className="card">
+                  <WorkloadComparisonChart reactiveRecords={r.actions} predictiveRecords={p.actions} />
+                </div>
+              )}
 
               {/* Per-resource overload grouped bar chart */}
               <div className="card">
@@ -445,7 +519,7 @@ export default function FindingsPage() {
               <div className="card">
                 <div className="section-title">Model Accuracy Comparison</div>
                 <div className="table-wrap">
-                  <table>
+                  <table style={{ minWidth: 1180 }}>
                     <thead>
                       <tr>
                         <th>Model</th>
@@ -453,8 +527,11 @@ export default function FindingsPage() {
                         <th>RMSE</th>
                         <th>MAE</th>
                         <th>CPU R²</th>
+                        <th>CPU RMSE</th>
                         <th>MEM R²</th>
+                        <th>MEM RMSE</th>
                         <th>NET R²</th>
+                        <th>NET RMSE</th>
                         <th>Status</th>
                       </tr>
                     </thead>
@@ -474,12 +551,15 @@ export default function FindingsPage() {
                             <td className="metric-value" style={{ color: (m?.cpu_r2 ?? 0) >= 0.9 ? 'var(--green)' : 'var(--text-secondary)' }}>
                               {m?.cpu_r2?.toFixed(4) ?? '—'}
                             </td>
+                            <td className="metric-value">{m?.cpu_rmse?.toFixed(4) ?? '—'}</td>
                             <td className="metric-value" style={{ color: (m?.mem_r2 ?? 0) >= 0.9 ? 'var(--green)' : 'var(--text-secondary)' }}>
                               {m?.mem_r2?.toFixed(4) ?? '—'}
                             </td>
+                            <td className="metric-value">{m?.mem_rmse?.toFixed(4) ?? '—'}</td>
                             <td className="metric-value" style={{ color: (m?.net_r2 ?? 0) >= 0.9 ? 'var(--green)' : 'var(--text-secondary)' }}>
                               {m?.net_r2?.toFixed(4) ?? '—'}
                             </td>
+                            <td className="metric-value">{m?.net_rmse?.toFixed(4) ?? '—'}</td>
                             <td>
                               <span className={`badge ${m?.ready ? 'badge-green' : 'badge-red'}`}>
                                 {m?.ready ? 'Trained' : 'Untrained'}

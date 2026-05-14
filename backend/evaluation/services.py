@@ -5,7 +5,42 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 
 from scheduler.services import run_reactive, run_predictive
 from scheduler.models import SchedulerRun
+from scheduler.serializers import SchedulerRunSummarySerializer
 from .models import EvaluationResult
+
+
+def _serialize_run(run: SchedulerRun | None) -> dict:
+    if not run:
+        return {}
+    return SchedulerRunSummarySerializer(run).data
+
+
+def serialize_evaluation_result(result: EvaluationResult) -> dict:
+    reactive_run = SchedulerRun.objects.filter(pk=result.reactive_run_id).first()
+    predictive_run = SchedulerRun.objects.filter(pk=result.predictive_run_id).first()
+    return {
+        "id": result.pk,
+        "pattern": result.pattern,
+        "steps": result.steps,
+        "seed": result.seed,
+        "overload_reduction": result.overload_reduction,
+        "cost_difference": result.cost_difference,
+        "created_at": result.created_at.isoformat() if result.created_at else None,
+        "reactive": _serialize_run(reactive_run),
+        "predictive": _serialize_run(predictive_run),
+        "r_overload_events": result.r_overload_events,
+        "r_overload_rate": result.r_overload_rate,
+        "r_avg_cpu": result.r_avg_cpu,
+        "r_total_cost": result.r_total_cost,
+        "r_scale_up": result.r_scale_up,
+        "r_scale_down": result.r_scale_down,
+        "p_overload_events": result.p_overload_events,
+        "p_overload_rate": result.p_overload_rate,
+        "p_avg_cpu": result.p_avg_cpu,
+        "p_total_cost": result.p_total_cost,
+        "p_scale_up": result.p_scale_up,
+        "p_scale_down": result.p_scale_down,
+    }
 
 
 def run_full_evaluation(pattern: str, steps: int, seed: int) -> EvaluationResult:
@@ -51,26 +86,4 @@ def get_latest_comparison(pattern: str = None) -> dict:
     result = qs.first()
     if not result:
         return {}
-    return {
-        "id":                 result.pk,
-        "pattern":            result.pattern,
-        "steps":              result.steps,
-        "overload_reduction": result.overload_reduction,
-        "cost_difference":    result.cost_difference,
-        "reactive": {
-            "overload_events":  result.r_overload_events,
-            "overload_rate":    result.r_overload_rate,
-            "avg_cpu":          result.r_avg_cpu,
-            "total_cost":       result.r_total_cost,
-            "scale_up":         result.r_scale_up,
-            "scale_down":       result.r_scale_down,
-        },
-        "predictive": {
-            "overload_events":  result.p_overload_events,
-            "overload_rate":    result.p_overload_rate,
-            "avg_cpu":          result.p_avg_cpu,
-            "total_cost":       result.p_total_cost,
-            "scale_up":         result.p_scale_up,
-            "scale_down":       result.p_scale_down,
-        },
-    }
+    return serialize_evaluation_result(result)

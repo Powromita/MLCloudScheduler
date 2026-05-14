@@ -112,3 +112,52 @@ export function CapacityComparisonChart({ reactiveRecords, predictiveRecords }) 
     </div>
   );
 }
+
+export function WorkloadComparisonChart({ reactiveRecords, predictiveRecords }) {
+  if (!reactiveRecords?.length || !predictiveRecords?.length) return null;
+
+  const labels = reactiveRecords.map((r, index) => r.time_step ?? index);
+  const scale = 10;
+  const data = {
+    labels,
+    datasets: [
+      {
+        label: 'Actual Workload',
+        data: reactiveRecords.map(r => r.workload ?? 0),
+        borderColor: '#f8fafc',
+        backgroundColor: 'rgba(248,250,252,0.05)',
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: true,
+        tension: 0.3,
+      },
+      {
+        label: 'Reactive Capacity ×10',
+        data: reactiveRecords.map(r => (r.capacity ?? 0) * scale),
+        borderColor: '#ef4444',
+        backgroundColor: 'rgba(239,68,68,0.07)',
+        borderWidth: 2,
+        pointRadius: 0,
+        stepped: true,
+      },
+      {
+        label: 'Predictive Capacity ×10',
+        data: predictiveRecords.map(r => (r.capacity ?? 0) * scale),
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,0.07)',
+        borderWidth: 2,
+        pointRadius: 0,
+        stepped: true,
+      },
+    ],
+  };
+
+  return (
+    <div>
+      <div className="section-title">Actual Workload vs Scheduler Capacity</div>
+      <div style={{ height: 260 }}>
+        <Line data={data} options={OPTIONS('Workload / Scaled Capacity')} />
+      </div>
+    </div>
+  );
+}

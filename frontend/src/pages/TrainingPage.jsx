@@ -107,6 +107,10 @@ export default function TrainingPage() {
                       <div style={{ fontWeight: 700, fontSize: 22, marginTop: 2 }}>{info.r2.toFixed(4)}</div>
                     </div>
                     <div>
+                      <span style={{ color: 'var(--text-muted)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.1em' }}>Accuracy</span>
+                      <div style={{ fontWeight: 700, fontSize: 18, marginTop: 2, color: 'var(--text-primary)' }}>{info.accuracy != null ? (info.accuracy*100).toFixed(2) + '%' : '—'}</div>
+                    </div>
+                    <div>
                       <span style={{ color: 'var(--text-muted)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.1em' }}>RMSE</span>
                       <div style={{ fontWeight: 600, fontSize: 18, marginTop: 4, color: 'var(--text-secondary)' }}>{info.rmse?.toFixed(4)}</div>
                     </div>
@@ -179,7 +183,7 @@ export default function TrainingPage() {
             <table>
               <thead>
                 <tr>
-                  <th>ID</th><th>Model</th><th>Status</th><th>R²</th><th>RMSE</th><th>MAE</th><th>Finished</th>
+                  <th>ID</th><th>Model</th><th>Status</th><th>R²</th><th>Accuracy</th><th>RMSE</th><th>MAE</th><th>Finished</th>
                 </tr>
               </thead>
               <tbody>
@@ -189,6 +193,7 @@ export default function TrainingPage() {
                     <td><span className="badge badge-blue">{h.model_type?.toUpperCase()}</span></td>
                     <td><span className={`badge ${h.status === 'completed' ? 'badge-green' : 'badge-red'}`}>{h.status}</span></td>
                     <td className="metric-value">{h.r2?.toFixed(4) ?? '—'}</td>
+                    <td className="metric-value">{h.accuracy != null ? (h.accuracy*100).toFixed(2) + '%' : '—'}</td>
                     <td className="metric-value">{h.rmse?.toFixed(4) ?? '—'}</td>
                     <td className="metric-value">{h.mae?.toFixed(4) ?? '—'}</td>
                     <td style={{ fontSize: 12 }}>{h.finished_at ? new Date(h.finished_at).toLocaleString() : '—'}</td>

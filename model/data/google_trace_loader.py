@@ -20,6 +20,7 @@ import numpy as np
 
 DATA_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_PATH = os.path.join(DATA_DIR, "google_trace_sample.npy")
+CSV_OUTPUT_PATH = os.path.splitext(OUTPUT_PATH)[0] + ".csv"
 
 # Google Cluster Trace 2019 — first shard of machine_usage
 TRACE_URL = (
@@ -75,6 +76,19 @@ def _generate_synthetic_fallback(steps: int = 5000) -> np.ndarray:
     return generate_multivariate("combined", steps=steps, seed=42)
 
 
+def _save_outputs(data: np.ndarray, output_path: str = OUTPUT_PATH) -> None:
+    csv_path = os.path.splitext(output_path)[0] + ".csv"
+    np.save(output_path, data)
+    np.savetxt(
+        csv_path,
+        data,
+        delimiter=",",
+        header="cpu_usage,memory_usage,network_io",
+        comments="",
+        fmt="%.6f",
+    )
+
+
 def download_and_process(output_path: str = OUTPUT_PATH, timeout: int = 30) -> np.ndarray:
     """
     Download, parse, and process Google Cluster Trace 2019 data.
@@ -118,7 +132,7 @@ def download_and_process(output_path: str = OUTPUT_PATH, timeout: int = 30) -> n
 
     if raw_data is None:
         data = _generate_synthetic_fallback()
-        np.save(output_path, data)
+        _save_outputs(data, output_path)
         return data
 
     # Parse the gzipped CSV
@@ -129,7 +143,7 @@ def download_and_process(output_path: str = OUTPUT_PATH, timeout: int = 30) -> n
     except Exception as e:
         print(f"   ⚠ Decompression failed: {e}. Using synthetic fallback.")
         data = _generate_synthetic_fallback()
-        np.save(output_path, data)
+        _save_outputs(data, output_path)
         return data
 
     # Parse into per-machine time series
@@ -171,7 +185,7 @@ def download_and_process(output_path: str = OUTPUT_PATH, timeout: int = 30) -> n
     if not machine_data:
         print("   ⚠ No valid data found. Using synthetic fallback.")
         data = _generate_synthetic_fallback()
-        np.save(output_path, data)
+        _save_outputs(data, output_path)
         return data
 
     # Pick the machine with the most complete data
@@ -214,8 +228,9 @@ def download_and_process(output_path: str = OUTPUT_PATH, timeout: int = 30) -> n
     print(f"   NET range: [{data[:, 2].min():.1f}, {data[:, 2].max():.1f}]")
 
     # Save
-    np.save(output_path, data)
+    _save_outputs(data, output_path)
     print(f"   💾 Saved to {output_path}")
+    print(f"   💾 Saved CSV to {os.path.splitext(output_path)[0] + '.csv'}")
 
     return data
 
@@ -224,6 +239,9 @@ def load(output_path: str = OUTPUT_PATH) -> np.ndarray | None:
     """Load previously processed trace data, or return None if not available."""
     if os.path.exists(output_path):
         return np.load(output_path)
+    csv_path = os.path.splitext(output_path)[0] + ".csv"
+    if os.path.exists(csv_path):
+        return np.loadtxt(csv_path, delimiter=",", skiprows=1)
     return None
 
 

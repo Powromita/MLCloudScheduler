@@ -67,9 +67,10 @@ class TracePreviewView(APIView):
     def get(self, request):
         pattern = request.query_params.get("pattern", "google_trace")
         steps = int(request.query_params.get("steps", 10000))
+        seed = int(request.query_params.get("seed", 0))
         from model.workload_generator import generate_multivariate_records
         try:
-            records = generate_multivariate_records(pattern=pattern, steps=steps, seed=0)
+            records = generate_multivariate_records(pattern=pattern, steps=steps, seed=seed)
             
             # Subsample to max 500 points to prevent frontend chart lag
             if len(records) > 500:

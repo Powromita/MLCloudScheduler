@@ -53,6 +53,18 @@ export default function AnomalyLogPage() {
                                 letterSpacing:'0.08em', marginBottom:6 }}>Anomaly Rate</div>
                   <div style={{ fontSize:20, fontWeight:800, color:'var(--yellow)' }}>{summary.anomaly_rate}%</div>
                 </div>
+                <div style={{ background:'var(--bg-input)', border:'1px solid var(--border-subtle)',
+                              borderRadius:'var(--radius-md)', padding:'14px 18px', textAlign:'center' }}>
+                  <div style={{ fontSize:11, color:'var(--text-muted)', textTransform:'uppercase',
+                                letterSpacing:'0.08em', marginBottom:6 }}>Z-Score Flags</div>
+                  <div style={{ fontSize:20, fontWeight:800 }}>{summary.z_score_flags}</div>
+                </div>
+                <div style={{ background:'var(--bg-input)', border:'1px solid var(--border-subtle)',
+                              borderRadius:'var(--radius-md)', padding:'14px 18px', textAlign:'center' }}>
+                  <div style={{ fontSize:11, color:'var(--text-muted)', textTransform:'uppercase',
+                                letterSpacing:'0.08em', marginBottom:6 }}>IForest Flags</div>
+                  <div style={{ fontSize:20, fontWeight:800 }}>{summary.iforest_flags}</div>
+                </div>
               </div>
             </div>
           )}
@@ -99,11 +111,11 @@ export default function AnomalyLogPage() {
               </div>
             ) : (
               <div className="table-wrap">
-                <table>
+                <table style={{ minWidth: 1200 }}>
                   <thead>
                     <tr>
                       <th>t</th><th>CPU</th><th>Memory</th><th>Network</th>
-                      <th>Z-Score</th><th>IForest</th><th>Anomaly</th><th>Pattern</th>
+                      <th>Z-Score</th><th>IForest</th><th>Anomaly</th><th>Pattern</th><th>Scheduler</th><th>Created</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -121,6 +133,8 @@ export default function AnomalyLogPage() {
                           </span>
                         </td>
                         <td><span className="badge badge-blue">{l.pattern}</span></td>
+                        <td><span className={`badge ${l.scheduler_type==='predictive'?'badge-green':'badge-red'}`}>{l.scheduler_type}</span></td>
+                        <td style={{ fontSize: 12 }}>{new Date(l.created_at).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>

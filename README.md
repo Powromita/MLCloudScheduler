@@ -1,171 +1,139 @@
 # ML-Based Adaptive Cloud Resource Scheduling
 
-> **Major Project — 2025-2026** | B.Tech CSE | Sardar Patel Institute of Technology, Mumbai
-> Team: Floyd Pinto · Adveat Sankhe · Powromita Ughade | Guide: Prof. Anand Godbole
+This repository implements a multi-resource (CPU, Memory, Network I/O) forecasting
+and scheduling research project with a full-stack dashboard (React + Django),
+model training and inference (PyTorch, statsmodels, scikit-learn), and data
+processing utilities for real-world cluster traces (Google + Alibaba).
+
+This README has been updated to reflect the current repository state (May 2026):
+
+- Canonical real-trace data and synthetic predictive/reactive CSVs live under `model/data/`.
+- Top-level `data/` CSVs (duplicates) were removed — please use `model/data/`.
+- `install_nvm.sh` is included for convenience; the project Makefile expects `nvm`.
+
+Overview and quick commands are below.
 
 ---
 
-## Research Question
+## Quick Start (Docker — recommended)
 
-> Can ML-based predictive multi-resource scheduling (LSTM, ARIMA, Combined ensemble)
-> reduce cloud resource overload events compared to threshold-based reactive autoscaling
-> across CPU, Memory, and Network I/O simultaneously?
+Build and run all services (trainer → backend → frontend):
 
-**Phase 1 Result**: 39–62% overload reduction on CPU-only scheduling.
-**Phase 2 Extension**: Multi-resource (CPU + Memory + Network I/O) predictive scheduling, real-world data integration, anomaly detection, and robust statistical validation.
-
----
-
-## 4 Measurable Objectives
-
-This research project is evaluated against the following four core objectives:
-
-| # | Objective | Metric | Target |
-|---|-----------|--------|--------|
-| **O1** | Establish LSTM as the best single-resource forecasting model by training on real-world Google Cluster Trace data and achieving R² ≥ 0.90 on CPU prediction. | R² score on test set | ≥ 0.90 |
-| **O2** | Extend forecasting to 3 simultaneous resources (CPU + Memory + Network) and demonstrate LSTM outperforms ARIMA by ≥ 25% in overall R². | LSTM R² − ARIMA R² | ≥ 0.25 gap |
-| **O3** | Build a predictive scheduler that reduces cloud resource overload events by ≥ 35% versus a reactive threshold-based baseline across all workload patterns. | Overload reduction % | ≥ 35% |
-| **O4** | Provide robust statistical validation of model performance by evaluating across 20 independent experiments with diverse randomized patterns. | LSTM Win Rate | ≥ 80% |
-
----
-
-## Phase 2 Key Results
-
-### Model Performance (Multi-Resource, 3-Signal Forecasting)
-
-| Model    | Overall R² | Overall RMSE | CPU R² | Memory R² | Network R² |
-|----------|------------|--------------|--------|-----------|------------|
-| **LSTM** | **0.9287** | 7.893        | ~0.96  | ~0.94     | ~0.89      |
-| **ARIMA**| 0.5624     | 7.127        | ~0.61  | ~0.55     | ~0.52      |
-| **GBR**  | 0.9158     | 7.998        | ~0.96  | ~0.94     | ~0.83      |
-| **Combined** | 0.4698 | 5.789       | —      | —         | —          |
-
-### Anomaly Detection
-- 30 anomalies detected (5.0% of steps) using IsolationForest + Rolling Z-Score
-- Predictive scheduler dynamically lowers thresholds by 10pp when anomaly detected
-
-### Phase 1 Results (CPU-Only, for Reference)
-
-| Model | R² Score | RMSE | MAE |
-|---|---|---|---|
-| **LSTM** | **0.9696** | 5.11 | 4.04 |
-| **ARIMA** | 0.6351 | 1.85 | 0.93 |
-| **Combined (LSTM+ARIMA)** | 0.7952 | 14.53 | 6.56 |
-
-| Pattern | Reactive Overloads | Predictive Overloads | Reduction |
-|---|---|---|---|
-| **Gradual** | 8 | 3 | **62%** |
-| **Spike** | 31 | 19 | **39%** |
-| **Periodic** | 39 | 20 | **49%** |
-
----
-
-## Tech Stack
-
-| Layer | Technology | Purpose |
-|-------|------------|---------|
-| Frontend | React 19, Vite 8, Chart.js | Research dashboard |
-| Backend | Django 5, Django REST Framework | REST API + data persistence |
-| ML | PyTorch (LSTM), Statsmodels (ARIMA), Scikit-learn (GBR, IsolationForest) | Forecasting + anomaly detection |
-| Database | SQLite | Zero-config persistence |
-| Infra | Docker, Docker Compose | Containerised 3-service setup |
-
----
-
-## Quick Start
-
-### Docker (Recommended)
 ```bash
-git clone https://github.com/Floyd-Pinto/MLCloudScheduler.git
-cd MLCloudScheduler
+git clone <repo-url>
+cd ml-cloud-scheduler
 docker compose up --build
-# Frontend: http://localhost:3000
-# Backend:  http://localhost:8000/api/
 ```
-Models are trained automatically before the backend starts (~3-5 min first run).
 
-### Manual
+Services:
+- Backend API: http://localhost:8000/
+- Frontend (Docker): http://localhost:3000/  (note: local dev uses Vite on 5173)
+
+The trainer container runs `model/train_all.py` once and writes artifacts to
+`model/saved_models/` which are mounted into the backend.
+
+---
+
+## Developer Setup (local, non-docker)
+
+Prereqs: Python 3.10+, git, (optional) `nvm`/Node.js for frontend development.
+
+To install and run locally:
+
 ```bash
-# See RUNNING.md for full step-by-step guide
-make install   # pip + npm install
-make train     # train all 5 model components (~3-4 min)
-make migrate   # apply DB migrations
-make dev       # start backend (:8000) + frontend (:5173)
+# Create venv and install Python deps + frontend packages
+make install
+
+# Download real trace datasets (saved under model/data/)
+make download-data
+
+# Run DB migrations
+make migrate
+
+# Start backend only
+make backend
+
+# Start frontend in dev mode (requires Node via nvm)
+make frontend
+
+# Or start both for local dev
+make dev
 ```
+
+Notes on Node/npm and `nvm`:
+- The Makefile uses a `NODE` prefix that sources `$$HOME/.nvm/nvm.sh` before `npm`.
+- If you don't have `nvm`, you can install it using the provided `install_nvm.sh` or
+    via the upstream installer:
+
+```bash
+# Option A (recommended): install nvm upstream
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+nvm install --lts
+nvm use --lts
+
+# Option B: run the included helper (this clones nvm into $HOME/.nvm)
+./install_nvm.sh
+```
+
+After installing Node, run `make frontend` to start the Vite dev server (port 5173).
 
 ---
 
-## Project Structure
+## Where data lives
 
-```
-MLCloudScheduler/
-├── model/                      ← ML pipeline
-│   ├── workload_generator.py   ← 3-resource synthetic workload (CPU/Memory/Network)
-│   ├── lstm_model.py           ← Multi-input/output LSTM (20×3 → 5×3)
-│   ├── arima_model.py          ← Per-channel ARIMA (3 independent models)
-│   ├── combined_model.py       ← Per-resource inverse-RMSE ensemble
-│   ├── train_gbr.py            ← MultiOutput GBR (60-feature input, 15-value output)
-│   ├── train_all.py            ← Master training pipeline (5 components)
-│   ├── anomaly_detector.py     ← IsolationForest + Rolling Z-Score
-│   ├── inference.py            ← Unified prediction interface
-│   ├── reactive_scheduler.py   ← 3-resource threshold-based scheduler
-│   ├── predictive_scheduler.py ← ML-forecast + anomaly-aware scheduler
-│   └── saved_models/           ← 14 trained model artifacts
-├── backend/                    ← Django REST API
-│   ├── simulation/             ← Workload generation
-│   ├── ml_model/               ← Training & inference
-│   ├── scheduler/              ← Scheduler comparison
-│   ├── metrics/                ← Aggregated stats
-│   ├── evaluation/             ← Evaluation persistence
-│   └── anomaly/                ← Anomaly detection logs (NEW)
-├── frontend/                   ← React dashboard (8 pages)
-│   └── src/pages/
-│       ├── DashboardPage.jsx
-│       ├── SimulationPage.jsx  ← Live Mode toggle
-│       ├── TrainingPage.jsx
-│       ├── FindingsPage.jsx    ← Per-resource overload breakdown + PNG export
-│       ├── MetricsPage.jsx
-│       ├── LogsPage.jsx
-│       ├── AnomalyLogPage.jsx  ← NEW
-│       └── ModelComparisonPage.jsx ← NEW — per-resource metrics
-├── Dockerfile.backend
-├── Dockerfile.frontend
-├── docker-compose.yml          ← 3-service: trainer → backend → frontend
-├── RUNNING.md                  ← Full setup guide
-└── docs/
-    ├── MODELS.md               ← All 5 model architectures
-    ├── API.md
-    ├── ARCHITECTURE.md
-    └── SETUP.md
-```
+- Canonical dataset and trace loaders: `model/data/`.
+    - `model/data/google_trace_sample.npy` and `model/data/google_trace_sample.csv`
+    - `model/data/alibaba_trace_sample.npy` and `model/data/alibaba_trace_sample.csv`
+    - Pattern CSVs (predictive/reactive) are under `model/data/` (used for experiments).
+- Use `make download-data` to refresh or generate these files; the loaders will
+    attempt to download the real traces and fallback to synthetic data if needed.
+
+Note: the previous top-level `data/` CSV copies were removed to avoid duplication.
 
 ---
 
-## API Reference
+## Project layout (condensed)
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/simulation/generate/` | Generate 3-resource workload |
-| GET  | `/api/simulation/runs/` | List workload runs |
-| POST | `/api/ml/train/` | Train model (`model_type`: lstm/arima/combined/gbr/all) |
-| GET  | `/api/ml/status/` | Model readiness + per-resource metrics |
-| POST | `/api/ml/compare-models/` | Compare all models on a workload |
-| POST | `/api/scheduler/compare/` | Run reactive vs predictive comparison |
-| GET  | `/api/metrics/summary/` | Aggregated stats |
-| GET  | `/api/anomaly/logs/` | Anomaly log entries |
-| GET  | `/api/anomaly/summary/` | Anomaly detection summary stats |
-
-Full docs: [docs/API.md](docs/API.md)
+- `model/` — ML pipeline, trainers, `model/data/`, `model/saved_models/`
+    - `model/data/` — processed real traces and experiment CSVs (canonical)
+    - `model/saved_models/` — trained model binaries
+- `backend/` — Django REST API and apps (`simulation`, `scheduler`, `ml_model`, `metrics`, `evaluation`, `anomaly`)
+- `frontend/` — React + Vite dashboard (src under `frontend/src/`)
+- `outputs/` — generated PNGs (git-ignored except `.gitkeep`)
+- `docs/` — project documentation (API, architecture, setup, models)
 
 ---
 
-## Documentation
+## Makefile targets (most useful)
 
-| Document | Path | Content |
-|---|---|---|
-| **README** | `README.md` | Project overview, structure, quick start |
-| **Running Guide** | `RUNNING.md` | Full setup, Docker, and manual deployment guide |
-| **Setup Guide** | `docs/SETUP.md` | Step-by-step installation |
-| **Architecture** | `docs/ARCHITECTURE.md` | System design, ML pipeline, design decisions |
-| **API Reference** | `docs/API.md` | All REST endpoints with request/response examples |
-| **Model Details** | `docs/MODELS.md` | ML model architectures, hyperparameters, training pipeline |
+- `make install` — create Python venv and install Python + Node deps (uses nvm)
+- `make download-data` — download/prepare Google and Alibaba traces
+- `make train` — train all models locally (`model/train_all.py`)
+- `make migrate` — run Django migrations
+- `make dev` — run backend (`:8000`) and frontend dev server (`:5173`) locally
+- `make docker-up` / `make docker-down` — manage Docker composition
+
+---
+
+## API (short list)
+
+- `POST /api/simulation/generate/` — generate and persist a workload run
+- `GET  /api/simulation/runs/` — list workload runs
+- `POST /api/ml/train/` — train a model or all models
+- `GET  /api/ml/status/` — model readiness + metrics
+- `POST /api/ml/compare-models/` — run live comparison across models
+- `POST /api/scheduler/compare/` — run reactive vs predictive scheduler comparison
+
+See `docs/API.md` for full request/response examples.
+
+---
+
+## Housekeeping & cleanup performed
+
+- Removed duplicated report PDFs and generated PNGs from `outputs/`.
+- Removed duplicate CSVs from the repository root `data/` and consolidated canonical copies under `model/data/`.
+- Suppressed excessive ARIMA convergence warnings and added a safer ARIMA fit helper in `model/arima_model.py`.
+
+If you'd like, I can:
+- Merge and simplify overlapping docs in `docs/` (e.g., combine INTERNAL_DOCs into a single evolution note).
+- Add a small `data/README.md` in `model/data/` documenting the CSV file naming and how to regenerate them.
