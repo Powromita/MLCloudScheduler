@@ -15,27 +15,25 @@ venv/
 .venv/
 env/
 
+# Test caches
+.pytest_cache/
+
 # Jupyter
 .ipynb_checkpoints/
 
-# Data & model artifacts (generated at runtime)
-data/*.csv
-models/*.pkl
-models/*.joblib
+# Local-only generated data and model artifacts
+datasets/**/*.tmp
+models/**/*.tmp
+# Full Bitbrains archive (134 MB) — re-downloaded by data/bitbrains_loader.py
+datasets/cache/
+*.part
 
-# Saved ML model binaries (regenerate via `make train`)
-model/saved_models/*.pkl
-model/saved_models/*.pt
-
-# Downloaded real-data files (regenerate via `make download-data`)
-model/data/*.npy
-
-# Django database
-backend/db.sqlite3
-
-# Plot outputs (generated at runtime) — keep .gitkeep
+# Generated outputs — keep the experiment results shown on the Results page
 outputs/*
 !outputs/.gitkeep
+!outputs/experiments/
+!outputs/paper/
+!outputs/ablation_models/
 
 # IDE
 .vscode/settings.json

@@ -1,170 +1,168 @@
 """
 model/inference.py
 -------------------
-Unified multi-resource prediction interface for all four models:
-LSTM, ARIMA, Combined ensemble, and GBR.
+One prediction interface for every forecaster (baselines included).
 
-All models accept a window of shape (20, 3) and return per-resource
-5-step forecasts via a single ``predict()`` entry point.
+    predict(model_type, history)        -> {"cpu": [5], "memory": [5], ...}
+    predict_array(model_type, history)  -> np.ndarray (5, 4)
+    predict_batch(model_type, data, origins) -> np.ndarray (n, 5, 4)
+
+``history`` is the most recent observations, shape (n, 4), oldest first.
+Pass at least CONTEXT_SIZE (64) rows for full accuracy; shorter histories
+are padded by repeating the first row.
 """
 
+from __future__ import annotations
+
 import os
-import json
+
 import numpy as np
 
-MODEL_DIR = os.path.join(os.path.dirname(__file__), "saved_models")
+from model.config import (ALL_MODELS, BASELINE_MODELS, CONTEXT_SIZE, FORECAST_HORIZON,
+                          MODEL_DIR, N_FEATURES, RESOURCE_NAMES)
 
-WINDOW_SIZE      = 20
-FORECAST_HORIZON = 5
-N_FEATURES       = 3
+WINDOW_SIZE = CONTEXT_SIZE  # kept for older imports
 
+_MODEL_ARTIFACTS = {
+    "gbr": ("gbr_model.pkl",),
+    "nlinear": ("nlinear_model.pkl",),
+    "lstm": ("lstm_model.pt", "lstm_scaler.pkl", "lstm_target_scaler.pkl"),
+    "arima": ("arima_meta.json",),
+    "combined": ("combined_meta.json", "lstm_model.pt", "gbr_model.pkl"),
+}
 
-# ── per-model singletons ──────────────────────────────────────────────────────
 _models: dict = {}
 
 
-def _get_model(model_type: str):
-    if model_type in _models:
-        return _models[model_type]
-
+def _load(model_type: str):
+    if model_type == "persistence":
+        from model.baselines import PersistenceForecaster
+        return PersistenceForecaster()
+    if model_type == "moving_average":
+        from model.baselines import MovingAverageForecaster
+        return MovingAverageForecaster()
     if model_type == "gbr":
-        import joblib
-        mp = os.path.join(MODEL_DIR, "gbr_model.pkl")
-        sp = os.path.join(MODEL_DIR, "scaler.pkl")
-        if not (os.path.exists(mp) and os.path.exists(sp)):
-            raise FileNotFoundError("GBR model not found. Run model/train_gbr.py")
-        obj = {"model": joblib.load(mp), "scaler": joblib.load(sp)}
-        meta_path = os.path.join(MODEL_DIR, "gbr_meta.json")
-        if os.path.exists(meta_path):
-            with open(meta_path) as f:
-                obj["meta"] = json.load(f)
-        _models["gbr"] = obj
-        return obj
-
-    if model_type == "lstm":
+        from model.gbr_model import GBRForecaster
+        m = GBRForecaster()
+    elif model_type == "nlinear":
+        from model.linear_model import NLinearForecaster
+        m = NLinearForecaster()
+    elif model_type == "lstm":
         from model.lstm_model import LSTMForecaster
         m = LSTMForecaster()
-        if not m.load(MODEL_DIR):
-            raise FileNotFoundError("LSTM model not found. Run model/train_all.py")
-        _models["lstm"] = m
-        return m
-
-    if model_type == "arima":
+    elif model_type == "arima":
         from model.arima_model import ARIMAForecaster
         m = ARIMAForecaster()
-        if not m.load(MODEL_DIR):
-            raise FileNotFoundError("ARIMA model not found. Run model/train_all.py")
-        _models["arima"] = m
-        return m
-
-    if model_type == "combined":
+    elif model_type == "combined":
         from model.combined_model import CombinedForecaster
         m = CombinedForecaster()
-        if not m.load(MODEL_DIR):
-            raise FileNotFoundError("Combined model not found. Run model/train_all.py")
-        _models["combined"] = m
-        return m
-
-    raise ValueError(f"Unknown model_type '{model_type}'. "
-                     f"Supported: gbr, lstm, arima, combined")
-
-
-def predict(model_type: str, window: np.ndarray) -> dict:
-    """
-    Unified prediction interface for all models.
-
-    Parameters
-    ----------
-    model_type : str
-        One of "lstm", "arima", "combined", "gbr".
-    window : np.ndarray
-        Shape (20, 3) — last 20 steps of [cpu, memory, network_io].
-        Also accepts shape (n,) for backward compatibility (single signal).
-
-    Returns
-    -------
-    dict
-        {
-          "cpu":     [f1, f2, f3, f4, f5],
-          "memory":  [f1, f2, f3, f4, f5],
-          "network": [f1, f2, f3, f4, f5]
-        }
-    """
-    # Normalize input to (window_size, n_features)
-    if isinstance(window, list):
-        window = np.array(window, dtype=np.float32)
-    if window.ndim == 1:
-        w = window[-WINDOW_SIZE:]
-        window = np.column_stack([w, w * 0.7, w * 0.5])
-
-    window = window[-WINDOW_SIZE:]  # ensure correct window size
-
-    if model_type == "gbr":
-        obj = _get_model("gbr")
-        scaler = obj["scaler"]
-        model = obj["model"]
-        window_scaled = scaler.transform(window)
-        X = window_scaled.flatten().reshape(1, -1)
-        pred_flat = model.predict(X)[0]  # shape: (FORECAST_HORIZON * N_FEATURES,)
-        pred = pred_flat.reshape(FORECAST_HORIZON, N_FEATURES)
-        pred_inv = scaler.inverse_transform(pred)
-        pred_inv = np.clip(pred_inv, 0, 100)
-    elif model_type == "lstm":
-        m = _get_model("lstm")
-        pred_inv = m.predict(window)
-        pred_inv = np.clip(pred_inv, 0, 100)
-    elif model_type == "arima":
-        m = _get_model("arima")
-        pred_inv = m.predict(window, steps=FORECAST_HORIZON)
-        pred_inv = np.clip(pred_inv, 0, 100)
-    elif model_type == "combined":
-        m = _get_model("combined")
-        pred_inv = m.predict(window)
-        pred_inv = np.clip(pred_inv, 0, 100)
     else:
-        raise ValueError(f"Unknown model_type: {model_type}")
-
-    return {
-        "cpu":     [round(float(v), 4) for v in pred_inv[:, 0]],
-        "memory":  [round(float(v), 4) for v in pred_inv[:, 1]],
-        "network": [round(float(v), 4) for v in pred_inv[:, 2]],
-    }
+        raise ValueError(f"Unknown model_type '{model_type}'. Supported: {', '.join(ALL_MODELS)}")
+    if not m.load(MODEL_DIR):
+        raise FileNotFoundError(f"{model_type} model not found. Run `make train`.")
+    return m
 
 
-def predict_all(window: np.ndarray) -> dict:
-    """Run all available models and return dict of per-model predictions."""
+def get_model(model_type: str):
+    if model_type not in _models:
+        _models[model_type] = _load(model_type)
+    return _models[model_type]
+
+
+def _as_history(history) -> np.ndarray:
+    arr = np.asarray(history, dtype=float)
+    if arr.ndim == 1:
+        # A single CPU series: other channels are unknown, so hold them at 0.
+        arr = np.column_stack([arr] + [np.zeros_like(arr)] * (N_FEATURES - 1))
+    return arr[-CONTEXT_SIZE:]
+
+
+def predict_array(model_type: str, history) -> np.ndarray:
+    pred = get_model(model_type).predict(_as_history(history))
+    return np.clip(np.asarray(pred, dtype=float), 0, 100)
+
+
+def predict(model_type: str, window) -> dict:
+    """Return per-resource 5-step forecasts as plain lists."""
+    pred = predict_array(model_type, window)
+    return {name: [round(float(v), 4) for v in pred[:, i]] for i, name in enumerate(RESOURCE_NAMES)}
+
+
+def predict_batch(model_type: str, data: np.ndarray, origins) -> np.ndarray:
+    return np.clip(get_model(model_type).predict_batch(np.asarray(data, dtype=float), origins), 0, 100)
+
+
+def predict_batch_quantiles(model_type: str, data: np.ndarray, origins) -> dict | None:
+    """{"p50": (n,5,4), "p90": (n,5,4)} for models with a quantile head, else None."""
+    model = get_model(model_type)
+    if not hasattr(model, "predict_batch_quantiles"):
+        return None
+    out = model.predict_batch_quantiles(np.asarray(data, dtype=float), origins)
+    return {k: np.clip(v, 0, 100) for k, v in out.items()} if len(out) > 1 else None
+
+
+def predict_interval(model_type: str, history) -> dict | None:
+    """{"p50": {resource: [5]}, "p90": {...}} for models with a quantile head, else None."""
+    model = get_model(model_type)
+    if not hasattr(model, "predict_quantiles"):
+        return None
+    out = model.predict_quantiles(_as_history(history))
+    if len(out) < 2:
+        return None
+    return {k: {name: [round(float(x), 4) for x in np.clip(v[:, i], 0, 100)]
+                for i, name in enumerate(RESOURCE_NAMES)} for k, v in out.items()}
+
+
+def explain_lstm(history) -> dict | None:
+    """Attention weights and P50/P90 forecast for the CNN-BiLSTM (None if unavailable)."""
+    model = get_model("lstm")
+    if not hasattr(model, "explain"):
+        return None
+    return model.explain(_as_history(history))
+
+
+def predict_all(window) -> dict:
     results = {}
-    for mt in ("gbr", "lstm", "arima", "combined"):
+    for mt in ALL_MODELS:
         try:
-            results[mt] = predict(model_type=mt, window=window)
+            results[mt] = predict(mt, window)
         except Exception:
             results[mt] = None
     return results
 
 
 def model_is_ready(model_type: str = "gbr") -> bool:
-    if model_type == "gbr":
-        return (
-            os.path.exists(os.path.join(MODEL_DIR, "gbr_model.pkl")) and
-            os.path.exists(os.path.join(MODEL_DIR, "scaler.pkl"))
-        )
-    if model_type == "lstm":
-        return os.path.exists(os.path.join(MODEL_DIR, "lstm_model.pt"))
-    if model_type == "arima":
-        return os.path.exists(os.path.join(MODEL_DIR, "arima_meta.json"))
-    if model_type == "combined":
-        return os.path.exists(os.path.join(MODEL_DIR, "combined_meta.json"))
-    return False
+    if model_type in BASELINE_MODELS:
+        return True
+    artifacts = _MODEL_ARTIFACTS.get(model_type)
+    if not artifacts:
+        return False
+    if not all(os.path.exists(os.path.join(MODEL_DIR, f)) for f in artifacts):
+        return False
+    # Files can exist but be unusable (e.g. an artifact from an older format),
+    # so "ready" means the model actually loads. Loaded models are cached.
+    try:
+        get_model(model_type)
+        return True
+    except Exception:
+        return False
 
 
 def all_model_statuses() -> dict:
-    return {mt: model_is_ready(mt) for mt in ("gbr", "lstm", "arima", "combined")}
+    return {mt: model_is_ready(mt) for mt in ALL_MODELS}
 
 
 def invalidate_cache(model_type: str | None = None):
-    """Clear singleton cache after retraining."""
-    global _models
+    """Clear cached models after retraining."""
     if model_type:
         _models.pop(model_type, None)
+        if model_type in ("lstm", "gbr"):
+            _models.pop("combined", None)
     else:
         _models.clear()
+
+
+__all__ = ["predict", "predict_array", "predict_batch", "predict_batch_quantiles",
+           "predict_interval", "explain_lstm", "predict_all", "model_is_ready",
+           "all_model_statuses", "invalidate_cache", "FORECAST_HORIZON", "N_FEATURES",
+           "WINDOW_SIZE"]

@@ -1,4 +1,4 @@
-"""evaluation/services.py"""
+"""evaluation/services.py — paired reactive vs predictive runs on the same test slice."""
 
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
@@ -23,6 +23,12 @@ def serialize_evaluation_result(result: EvaluationResult) -> dict:
         "pattern": result.pattern,
         "steps": result.steps,
         "seed": result.seed,
+        "target_util": result.target_util,
+        "forecast_model": result.forecast_model,
+        "r_sla_violation_rate": result.r_sla_violation_rate,
+        "p_sla_violation_rate": result.p_sla_violation_rate,
+        "r_avg_capacity": result.r_avg_capacity,
+        "p_avg_capacity": result.p_avg_capacity,
         "overload_reduction": result.overload_reduction,
         "cost_difference": result.cost_difference,
         "created_at": result.created_at.isoformat() if result.created_at else None,
@@ -43,9 +49,11 @@ def serialize_evaluation_result(result: EvaluationResult) -> dict:
     }
 
 
-def run_full_evaluation(pattern: str, steps: int, seed: int) -> EvaluationResult:
-    r_run = run_reactive(pattern=pattern, steps=steps, seed=seed)
-    p_run = run_predictive(pattern=pattern, steps=steps, seed=seed)
+def run_full_evaluation(pattern: str, steps: int, seed: int, target_util: float = 0.7,
+                        model_type: str | None = None, use_margin: bool = True) -> EvaluationResult:
+    r_run = run_reactive(pattern=pattern, steps=steps, seed=seed, target_util=target_util)
+    p_run = run_predictive(pattern=pattern, steps=steps, seed=seed, target_util=target_util,
+                           model_type=model_type, use_margin=use_margin)
 
     overload_reduction = 0.0
     if r_run.overload_events > 0:
@@ -71,6 +79,12 @@ def run_full_evaluation(pattern: str, steps: int, seed: int) -> EvaluationResult
         p_total_cost       = p_run.total_cost,
         p_scale_up         = p_run.scale_up_count,
         p_scale_down       = p_run.scale_down_count,
+        r_sla_violation_rate = r_run.sla_violation_rate,
+        p_sla_violation_rate = p_run.sla_violation_rate,
+        r_avg_capacity     = r_run.avg_capacity,
+        p_avg_capacity     = p_run.avg_capacity,
+        forecast_model     = p_run.forecast_model,
+        target_util        = target_util,
         overload_reduction = round(overload_reduction, 2),
         cost_difference    = round(cost_diff, 2),
         reactive_run_id    = r_run.pk,

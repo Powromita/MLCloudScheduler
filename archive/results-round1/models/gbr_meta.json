@@ -1,0 +1,18 @@
+{
+  "n_features": 4,
+  "window_size": 20,
+  "forecast_horizon": 5,
+  "target": "change from last value",
+  "params": {
+    "n_estimators": 200,
+    "max_depth": 3,
+    "learning_rate": 0.05,
+    "subsample": 0.8,
+    "loss": "absolute_error",
+    "random_state": 42
+  },
+  "training": {
+    "train_windows": 40000,
+    "train_vms": 51
+  }
+}

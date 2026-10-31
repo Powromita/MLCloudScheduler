@@ -5,23 +5,27 @@ Anomaly detection module for multi-resource workload telemetry.
 
 Combines two complementary detection strategies:
   1. Rolling Z-Score — detects sudden deviations within a sliding window
-  2. Isolation Forest — detects structural anomalies in the 3-D feature space
+  2. Isolation Forest — detects structural anomalies in the 4-D feature space
 
 An observation is flagged as anomalous if EITHER detector fires, providing
 high recall for diverse anomaly types (point anomalies, contextual anomalies).
 
-Integration with PredictiveScheduler:
-  When an anomaly is detected, the scheduler temporarily lowers its
-  scale-up thresholds by 10% to provide a proactive safety margin.
+Integration with PredictiveScheduler (optional, ``anomaly_headroom``):
+  When the latest observation is flagged, the scheduler lowers its target
+  utilisation for that decision (e.g. 0.70 → 0.63), adding headroom.
+  The experiments report this as an ablation.
+
+The detector is fitted on the training segment and scores raw demand on the
+same 0–100 trace scale (not utilisation relative to current capacity).
 """
 
 import os
 import numpy as np
 import joblib
 
-MODEL_DIR = os.path.join(os.path.dirname(__file__), "saved_models")
+from model.config import MODEL_DIR  # honours ML_MODEL_DIR, like every other model
 
-RESOURCE_NAMES = ["cpu", "memory", "network"]
+RESOURCE_NAMES = ["cpu", "memory", "network", "disk"]
 
 
 class AnomalyDetector:
@@ -44,7 +48,7 @@ class AnomalyDetector:
         self.rolling_window = rolling_window
         self.contamination  = contamination
         self._iso_forest    = None
-        self._history       = []       # list of [cpu, mem, net] for rolling stats
+        self._history       = []       # list of [cpu, mem, net, disk] for rolling stats
         self._fitted        = False
 
     def fit(self, data: np.ndarray, verbose: bool = True) -> dict:
@@ -54,7 +58,7 @@ class AnomalyDetector:
         Parameters
         ----------
         data : np.ndarray
-            Shape (n_steps, 3).
+            Shape (n_steps, 4).
 
         Returns
         -------
@@ -93,41 +97,64 @@ class AnomalyDetector:
 
         return result
 
-    def detect(self, observation: np.ndarray) -> bool:
+    def check(self, observation: np.ndarray) -> dict:
         """
-        Check if the given observation is anomalous.
+        Score one observation and add it to the rolling history.
 
         Parameters
         ----------
         observation : np.ndarray
-            Shape (1, 3) or (3,) — single multi-resource observation.
+            Shape (4,) or (1, 4) — [cpu, memory, network, disk] on the 0–100
+            trace scale (the same scale the detector was trained on).
 
         Returns
         -------
-        bool
-            True if the observation is anomalous.
+        dict
+            {"z_score_flag": bool, "iforest_flag": bool, "is_anomaly": bool}
         """
-        if observation.ndim == 1:
-            observation = observation.reshape(1, -1)
-
+        observation = np.asarray(observation, dtype=float).reshape(1, -1)
         self._history.append(observation.flatten().tolist())
+        if len(self._history) > self.rolling_window:
+            self._history = self._history[-self.rolling_window:]
 
-        # Strategy 1: Rolling Z-Score
+        # Strategy 1: rolling z-score against the recent window
         z_flag = False
         if len(self._history) >= self.rolling_window:
-            recent = np.array(self._history[-self.rolling_window:])
+            recent = np.array(self._history)
             means = recent.mean(axis=0)
-            stds  = recent.std(axis=0) + 1e-8
+            stds = recent.std(axis=0) + 1e-8
             z_scores = np.abs((observation.flatten() - means) / stds)
             z_flag = bool(np.any(z_scores > self.z_threshold))
 
-        # Strategy 2: Isolation Forest
+        # Strategy 2: Isolation Forest on the 4-D point
         iso_flag = False
         if self._iso_forest is not None:
-            pred = self._iso_forest.predict(observation)
-            iso_flag = bool(pred[0] == -1)
+            iso_flag = bool(self._iso_forest.predict(observation)[0] == -1)
 
-        return z_flag or iso_flag
+        return {"z_score_flag": z_flag, "iforest_flag": iso_flag,
+                "is_anomaly": z_flag or iso_flag}
+
+    def detect(self, observation: np.ndarray) -> bool:
+        """True if the observation is anomalous (see :meth:`check`)."""
+        return self.check(observation)["is_anomaly"]
+
+    def flags_batch(self, data: np.ndarray) -> dict:
+        """Vectorised :meth:`check` over a whole series (history starts empty).
+
+        Returns boolean arrays ``z_score_flag``, ``iforest_flag``, ``is_anomaly``.
+        """
+        data = np.asarray(data, dtype=float)
+        n, w = len(data), self.rolling_window
+        z = np.zeros(n, dtype=bool)
+        if n >= w:
+            windows = np.lib.stride_tricks.sliding_window_view(data, w, axis=0)  # (n-w+1, F, w)
+            means = windows.mean(axis=2)
+            stds = windows.std(axis=2) + 1e-8
+            z[w - 1:] = np.any(np.abs((data[w - 1:] - means) / stds) > self.z_threshold, axis=1)
+        iso = np.zeros(n, dtype=bool)
+        if self._iso_forest is not None and n:
+            iso = self._iso_forest.predict(data) == -1
+        return {"z_score_flag": z, "iforest_flag": iso, "is_anomaly": z | iso}
 
     def detect_batch(self, data: np.ndarray) -> np.ndarray:
         """
@@ -136,7 +163,7 @@ class AnomalyDetector:
         Parameters
         ----------
         data : np.ndarray
-            Shape (n_steps, 3).
+            Shape (n_steps, 4).
 
         Returns
         -------

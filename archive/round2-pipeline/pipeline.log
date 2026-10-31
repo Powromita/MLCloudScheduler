@@ -1,0 +1,303 @@
+== Tuesday 27 October 2026 12:46:41 AM IST training all models (51-VM pool, 3-seed CNN-BiLSTM)
+============================================================
+  ML Cloud Scheduler — training on Bitbrains GWA-T-12 (VM 193)
+  train: steps     0– 3500  (12.2 days)
+  val  : steps  3500– 4000  (1.7 days)
+  test : steps  4000– 5000  (3.5 days)
+============================================================
+  Training pool: VM 193 + 50 extra VMs (train/val segments only)
+
+────────────────────────────────────────────────────────────
+  [0/5] NLinear (linear baseline, same multi-VM training data)
+────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────
+  [1/5] GBR (baseline, same multi-VM training data)
+────────────────────────────────────────────────────────────
+  reusing saved GBR
+
+────────────────────────────────────────────────────────────
+  [2/5] CNN-BiLSTM (proposed; multi-VM, early stopping on validation)
+────────────────────────────────────────────────────────────
+  LSTM: 120,000 training windows from 51 VM(s), 25,296 validation windows · config {'window': 40, 'hidden': 64, 'revin': True, 'quantiles': [0.5, 0.9], 'use_cnn': True, 'use_attention': True, 'use_features': True, 'n_seeds': 3}
+  LSTM[0] epoch   1  train=0.11717  val=0.08247  best=0.08247  (9s)
+  LSTM[0] epoch   2  train=0.11132  val=0.07894  best=0.07894  (11s)
+  LSTM[0] epoch   3  train=0.10755  val=0.07699  best=0.07699  (13s)
+  LSTM[0] epoch   4  train=0.10563  val=0.07661  best=0.07661  (15s)
+  LSTM[0] epoch   5  train=0.10502  val=0.07672  best=0.07661  (17s)
+  LSTM[0] epoch   6  train=0.10509  val=0.07659  best=0.07659  (19s)
+  LSTM[0] epoch   7  train=0.10445  val=0.07649  best=0.07649  (21s)
+  LSTM[0] epoch   8  train=0.10397  val=0.07675  best=0.07649  (23s)
+  LSTM[0] epoch   9  train=0.10391  val=0.07528  best=0.07528  (25s)
+  LSTM[0] epoch  10  train=0.10215  val=0.07439  best=0.07439  (27s)
+  LSTM[0] epoch  11  train=0.10147  val=0.07364  best=0.07364  (29s)
+  LSTM[0] epoch  12  train=0.10100  val=0.07371  best=0.07364  (31s)
+  LSTM[0] epoch  13  train=0.10105  val=0.07374  best=0.07364  (33s)
+  LSTM[0] epoch  14  train=0.10032  val=0.07384  best=0.07364  (35s)
+  LSTM[0] epoch  15  train=0.10029  val=0.07344  best=0.07344  (37s)
+  LSTM[0] epoch  16  train=0.09986  val=0.07325  best=0.07325  (39s)
+  LSTM[0] epoch  17  train=0.09965  val=0.07295  best=0.07295  (41s)
+  LSTM[0] epoch  18  train=0.09956  val=0.07285  best=0.07285  (43s)
+  LSTM[0] epoch  19  train=0.09916  val=0.07294  best=0.07285  (45s)
+  LSTM[0] epoch  20  train=0.09917  val=0.07272  best=0.07272  (47s)
+  LSTM[0] epoch  21  train=0.09901  val=0.07253  best=0.07253  (49s)
+  LSTM[0] epoch  22  train=0.09909  val=0.07274  best=0.07253  (52s)
+  LSTM[0] epoch  23  train=0.09852  val=0.07284  best=0.07253  (53s)
+  LSTM[0] epoch  24  train=0.09837  val=0.07253  best=0.07253  (55s)
+  LSTM[0] epoch  25  train=0.09833  val=0.07244  best=0.07244  (57s)
+  LSTM[0] epoch  26  train=0.09821  val=0.07281  best=0.07244  (59s)
+  LSTM[0] epoch  27  train=0.09801  val=0.07248  best=0.07244  (61s)
+  LSTM[0] epoch  28  train=0.09767  val=0.07211  best=0.07211  (63s)
+  LSTM[0] epoch  29  train=0.09778  val=0.07225  best=0.07211  (65s)
+  LSTM[0] epoch  30  train=0.09727  val=0.07203  best=0.07203  (67s)
+  LSTM[0] epoch  31  train=0.09755  val=0.07229  best=0.07203  (69s)
+  LSTM[0] epoch  32  train=0.09763  val=0.07199  best=0.07199  (72s)
+  LSTM[0] epoch  33  train=0.09701  val=0.07189  best=0.07189  (74s)
+  LSTM[0] epoch  34  train=0.09682  val=0.07173  best=0.07173  (76s)
+  LSTM[0] epoch  35  train=0.09646  val=0.07169  best=0.07169  (78s)
+  LSTM[0] epoch  36  train=0.09619  val=0.07163  best=0.07163  (80s)
+  LSTM[0] epoch  37  train=0.09617  val=0.07170  best=0.07163  (82s)
+  LSTM[0] epoch  38  train=0.09598  val=0.07163  best=0.07163  (84s)
+  LSTM[0] epoch  39  train=0.09607  val=0.07190  best=0.07163  (86s)
+  LSTM[0] epoch  40  train=0.09564  val=0.07141  best=0.07141  (88s)
+  LSTM[0] epoch  41  train=0.09572  val=0.07140  best=0.07140  (90s)
+  LSTM[0] epoch  42  train=0.09552  val=0.07160  best=0.07140  (92s)
+  LSTM[0] epoch  43  train=0.09533  val=0.07163  best=0.07140  (94s)
+  LSTM[0] epoch  44  train=0.09518  val=0.07129  best=0.07129  (96s)
+  LSTM[0] epoch  45  train=0.09487  val=0.07158  best=0.07129  (98s)
+  LSTM[0] epoch  46  train=0.09525  val=0.07169  best=0.07129  (100s)
+  LSTM[0] epoch  47  train=0.09510  val=0.07180  best=0.07129  (102s)
+  LSTM[0] epoch  48  train=0.09428  val=0.07188  best=0.07129  (104s)
+  LSTM[0] epoch  49  train=0.09339  val=0.07106  best=0.07106  (106s)
+  LSTM[0] epoch  50  train=0.09307  val=0.07067  best=0.07067  (108s)
+  LSTM[0] epoch  51  train=0.09286  val=0.07119  best=0.07067  (110s)
+  LSTM[0] epoch  52  train=0.09293  val=0.07131  best=0.07067  (112s)
+  LSTM[0] epoch  53  train=0.09266  val=0.07099  best=0.07067  (114s)
+  LSTM[0] epoch  54  train=0.09271  val=0.07144  best=0.07067  (116s)
+  LSTM[0] epoch  55  train=0.09192  val=0.07100  best=0.07067  (118s)
+  LSTM[0] epoch  56  train=0.09165  val=0.07096  best=0.07067  (120s)
+  LSTM[0] epoch  57  train=0.09148  val=0.07109  best=0.07067  (122s)
+  LSTM[0] epoch  58  train=0.09143  val=0.07091  best=0.07067  (124s)
+  LSTM[0] early stop at epoch 58 (best epoch 50)
+  LSTM[1] epoch   1  train=0.11694  val=0.08309  best=0.08309  (126s)
+  LSTM[1] epoch   2  train=0.11261  val=0.07838  best=0.07838  (128s)
+  LSTM[1] epoch   3  train=0.10718  val=0.07719  best=0.07719  (130s)
+  LSTM[1] epoch   4  train=0.10589  val=0.07684  best=0.07684  (132s)
+  LSTM[1] epoch   5  train=0.10517  val=0.07648  best=0.07648  (134s)
+  LSTM[1] epoch   6  train=0.10462  val=0.07664  best=0.07648  (136s)
+  LSTM[1] epoch   7  train=0.10432  val=0.07618  best=0.07618  (138s)
+  LSTM[1] epoch   8  train=0.10286  val=0.07440  best=0.07440  (141s)
+  LSTM[1] epoch   9  train=0.10183  val=0.07460  best=0.07440  (143s)
+  LSTM[1] epoch  10  train=0.10134  val=0.07399  best=0.07399  (145s)
+  LSTM[1] epoch  11  train=0.10117  val=0.07358  best=0.07358  (147s)
+  LSTM[1] epoch  12  train=0.10066  val=0.07344  best=0.07344  (149s)
+  LSTM[1] epoch  13  train=0.10055  val=0.07333  best=0.07333  (151s)
+  LSTM[1] epoch  14  train=0.10054  val=0.07366  best=0.07333  (153s)
+  LSTM[1] epoch  15  train=0.10020  val=0.07317  best=0.07317  (155s)
+  LSTM[1] epoch  16  train=0.09967  val=0.07251  best=0.07251  (157s)
+  LSTM[1] epoch  17  train=0.09948  val=0.07278  best=0.07251  (159s)
+  LSTM[1] epoch  18  train=0.09911  val=0.07255  best=0.07251  (162s)
+  LSTM[1] epoch  19  train=0.09891  val=0.07283  best=0.07251  (164s)
+  LSTM[1] epoch  20  train=0.09865  val=0.07253  best=0.07251  (166s)
+  LSTM[1] epoch  21  train=0.09785  val=0.07199  best=0.07199  (168s)
+  LSTM[1] epoch  22  train=0.09752  val=0.07206  best=0.07199  (170s)
+  LSTM[1] epoch  23  train=0.09734  val=0.07202  best=0.07199  (172s)
+  LSTM[1] epoch  24  train=0.09693  val=0.07202  best=0.07199  (174s)
+  LSTM[1] epoch  25  train=0.09675  val=0.07180  best=0.07180  (176s)
+  LSTM[1] epoch  26  train=0.09639  val=0.07207  best=0.07180  (178s)
+  LSTM[1] epoch  27  train=0.09617  val=0.07133  best=0.07133  (180s)
+  LSTM[1] epoch  28  train=0.09579  val=0.07192  best=0.07133  (182s)
+  LSTM[1] epoch  29  train=0.09554  val=0.07153  best=0.07133  (184s)
+  LSTM[1] epoch  30  train=0.09524  val=0.07133  best=0.07133  (186s)
+  LSTM[1] epoch  31  train=0.09530  val=0.07133  best=0.07133  (188s)
+  LSTM[1] epoch  32  train=0.09440  val=0.07133  best=0.07133  (190s)
+  LSTM[1] epoch  33  train=0.09412  val=0.07123  best=0.07123  (192s)
+  LSTM[1] epoch  34  train=0.09400  val=0.07101  best=0.07101  (194s)
+  LSTM[1] epoch  35  train=0.09369  val=0.07132  best=0.07101  (196s)
+  LSTM[1] epoch  36  train=0.09362  val=0.07114  best=0.07101  (198s)
+  LSTM[1] epoch  37  train=0.09344  val=0.07111  best=0.07101  (200s)
+  LSTM[1] epoch  38  train=0.09356  val=0.07126  best=0.07101  (202s)
+  LSTM[1] epoch  39  train=0.09294  val=0.07129  best=0.07101  (204s)
+  LSTM[1] epoch  40  train=0.09282  val=0.07097  best=0.07097  (206s)
+  LSTM[1] epoch  41  train=0.09267  val=0.07127  best=0.07097  (208s)
+  LSTM[1] epoch  42  train=0.09262  val=0.07093  best=0.07093  (210s)
+  LSTM[1] epoch  43  train=0.09253  val=0.07125  best=0.07093  (213s)
+  LSTM[1] epoch  44  train=0.09245  val=0.07112  best=0.07093  (215s)
+  LSTM[1] epoch  45  train=0.09236  val=0.07122  best=0.07093  (217s)
+  LSTM[1] epoch  46  train=0.09229  val=0.07110  best=0.07093  (219s)
+  LSTM[1] epoch  47  train=0.09209  val=0.07102  best=0.07093  (221s)
+  LSTM[1] epoch  48  train=0.09198  val=0.07113  best=0.07093  (223s)
+  LSTM[1] epoch  49  train=0.09198  val=0.07118  best=0.07093  (225s)
+  LSTM[1] epoch  50  train=0.09191  val=0.07111  best=0.07093  (227s)
+  LSTM[1] early stop at epoch 50 (best epoch 42)
+  LSTM[2] epoch   1  train=0.11676  val=0.08268  best=0.08268  (230s)
+  LSTM[2] epoch   2  train=0.11185  val=0.07917  best=0.07917  (232s)
+  LSTM[2] epoch   3  train=0.10712  val=0.07666  best=0.07666  (234s)
+  LSTM[2] epoch   4  train=0.10558  val=0.07890  best=0.07666  (236s)
+  LSTM[2] epoch   5  train=0.10511  val=0.07682  best=0.07666  (238s)
+  LSTM[2] epoch   6  train=0.10489  val=0.07792  best=0.07666  (240s)
+  LSTM[2] epoch   7  train=0.10472  val=0.07659  best=0.07659  (242s)
+  LSTM[2] epoch   8  train=0.10401  val=0.07650  best=0.07650  (244s)
+  LSTM[2] epoch   9  train=0.10355  val=0.07577  best=0.07577  (246s)
+  LSTM[2] epoch  10  train=0.10232  val=0.07448  best=0.07448  (248s)
+  LSTM[2] epoch  11  train=0.10133  val=0.07393  best=0.07393  (251s)
+  LSTM[2] epoch  12  train=0.10124  val=0.07401  best=0.07393  (253s)
+  LSTM[2] epoch  13  train=0.10078  val=0.07342  best=0.07342  (255s)
+  LSTM[2] epoch  14  train=0.10057  val=0.07323  best=0.07323  (257s)
+  LSTM[2] epoch  15  train=0.10031  val=0.07342  best=0.07323  (259s)
+  LSTM[2] epoch  16  train=0.10003  val=0.07351  best=0.07323  (261s)
+  LSTM[2] epoch  17  train=0.09969  val=0.07298  best=0.07298  (263s)
+  LSTM[2] epoch  18  train=0.09979  val=0.07346  best=0.07298  (265s)
+  LSTM[2] epoch  19  train=0.09966  val=0.07304  best=0.07298  (267s)
+  LSTM[2] epoch  20  train=0.09932  val=0.07336  best=0.07298  (269s)
+  LSTM[2] epoch  21  train=0.09924  val=0.07268  best=0.07268  (271s)
+  LSTM[2] epoch  22  train=0.09911  val=0.07281  best=0.07268  (273s)
+  LSTM[2] epoch  23  train=0.09861  val=0.07264  best=0.07264  (275s)
+  LSTM[2] epoch  24  train=0.09850  val=0.07288  best=0.07264  (277s)
+  LSTM[2] epoch  25  train=0.09818  val=0.07272  best=0.07264  (279s)
+  LSTM[2] epoch  26  train=0.09829  val=0.07262  best=0.07262  (281s)
+  LSTM[2] epoch  27  train=0.09834  val=0.07254  best=0.07254  (283s)
+  LSTM[2] epoch  28  train=0.09767  val=0.07220  best=0.07220  (285s)
+  LSTM[2] epoch  29  train=0.09744  val=0.07258  best=0.07220  (287s)
+  LSTM[2] epoch  30  train=0.09695  val=0.07259  best=0.07220  (289s)
+  LSTM[2] epoch  31  train=0.09701  val=0.07263  best=0.07220  (291s)
+  LSTM[2] epoch  32  train=0.09667  val=0.07167  best=0.07167  (293s)
+  LSTM[2] epoch  33  train=0.09668  val=0.07183  best=0.07167  (295s)
+  LSTM[2] epoch  34  train=0.09700  val=0.07379  best=0.07167  (297s)
+  LSTM[2] epoch  35  train=0.09709  val=0.07228  best=0.07167  (299s)
+  LSTM[2] epoch  36  train=0.09606  val=0.07206  best=0.07167  (301s)
+  LSTM[2] epoch  37  train=0.09501  val=0.07180  best=0.07167  (303s)
+  LSTM[2] epoch  38  train=0.09471  val=0.07166  best=0.07166  (305s)
+  LSTM[2] epoch  39  train=0.09455  val=0.07160  best=0.07160  (307s)
+  LSTM[2] epoch  40  train=0.09471  val=0.07190  best=0.07160  (310s)
+  LSTM[2] epoch  41  train=0.09428  val=0.07165  best=0.07160  (312s)
+  LSTM[2] epoch  42  train=0.09413  val=0.07180  best=0.07160  (314s)
+  LSTM[2] epoch  43  train=0.09407  val=0.07170  best=0.07160  (317s)
+  LSTM[2] epoch  44  train=0.09344  val=0.07147  best=0.07147  (319s)
+  LSTM[2] epoch  45  train=0.09308  val=0.07114  best=0.07114  (321s)
+  LSTM[2] epoch  46  train=0.09293  val=0.07132  best=0.07114  (323s)
+  LSTM[2] epoch  47  train=0.09286  val=0.07130  best=0.07114  (325s)
+  LSTM[2] epoch  48  train=0.09276  val=0.07110  best=0.07110  (327s)
+  LSTM[2] epoch  49  train=0.09262  val=0.07130  best=0.07110  (329s)
+  LSTM[2] epoch  50  train=0.09254  val=0.07128  best=0.07110  (331s)
+  LSTM[2] epoch  51  train=0.09242  val=0.07164  best=0.07110  (333s)
+  LSTM[2] epoch  52  train=0.09228  val=0.07124  best=0.07110  (335s)
+  LSTM[2] epoch  53  train=0.09188  val=0.07108  best=0.07108  (337s)
+  LSTM[2] epoch  54  train=0.09178  val=0.07087  best=0.07087  (339s)
+  LSTM[2] epoch  55  train=0.09168  val=0.07102  best=0.07087  (341s)
+  LSTM[2] epoch  56  train=0.09161  val=0.07143  best=0.07087  (343s)
+  LSTM[2] epoch  57  train=0.09156  val=0.07088  best=0.07087  (345s)
+  LSTM[2] epoch  58  train=0.09155  val=0.07133  best=0.07087  (347s)
+  LSTM[2] epoch  59  train=0.09127  val=0.07130  best=0.07087  (349s)
+  LSTM[2] epoch  60  train=0.09119  val=0.07107  best=0.07087  (351s)
+
+────────────────────────────────────────────────────────────
+  [3/5] ARIMA (order by AIC on training data)
+────────────────────────────────────────────────────────────
+  ARIMA [cpu] order=(3, 1, 1)  AIC=9772.81
+  ARIMA [memory] order=(3, 0, 2)  AIC=8631.77
+  ARIMA [network] order=(1, 0, 2)  AIC=10712.99
+  ARIMA [disk] order=(1, 1, 2)  AIC=11791.39
+
+────────────────────────────────────────────────────────────
+  [4/5] Combined (adaptive CNN-BiLSTM + GBR ensemble)
+────────────────────────────────────────────────────────────
+  Combined: prior w_lstm=[0.532 0.514 0.513 0.496]  power=16.0 (val MAE by power: {'2.0': 1.9673, '4.0': 1.9575, '8.0': 1.9521, '16.0': 1.9512})
+
+────────────────────────────────────────────────────────────
+  [5/5] Anomaly detector (Isolation Forest on training data)
+────────────────────────────────────────────────────────────
+  [AnomalyDetector] Fitted on 3500 samples. Training anomalies: 175 (5.0%)
+
+────────────────────────────────────────────────────────────
+  Evaluating on validation and test segments
+────────────────────────────────────────────────────────────
+
+  Selecting the scheduling model on validation data of 31 VMs…
+
+  Test-segment results (lower MAE is better; skill > 0 beats persistence)
+  PERSISTENCE    MAE=4.604  RMSE=13.940  CPU R²=0.7457  skill=0.0
+  MOVING_AVERAGE MAE=4.921  RMSE=13.171  CPU R²=0.7258  skill=-0.0689
+  NLINEAR        MAE=4.906  RMSE=12.259  CPU R²=0.7465  skill=-0.0657
+  GBR            MAE=3.834  RMSE=12.417  CPU R²=0.7487  skill=0.1672
+  ARIMA          MAE=4.436  RMSE=12.037  CPU R²=0.7647  skill=0.0363
+  LSTM           MAE=3.908  RMSE=12.412  CPU R²=0.7658  skill=0.151
+  COMBINED       MAE=3.811  RMSE=12.265  CPU R²=0.7717  skill=0.1722
+
+  Selected for predictive scheduling: combined (lowest mean validation MAE across 31 VMs)
+  Total time: 484.9s
+== Tuesday 27 October 2026 12:54:49 AM IST swapping models
+== Tuesday 27 October 2026 12:54:49 AM IST experiments
+Running experiments on 31 VMs · models=['persistence', 'moving_average', 'nlinear', 'gbr', 'arima', 'lstm', 'combined'] · scheduler model=combined (chosen on validation data)
+[Parallel(n_jobs=6)]: Using backend LokyBackend with 6 concurrent workers.
+[Parallel(n_jobs=6)]: Done   1 tasks      | elapsed:  1.4min
+[Parallel(n_jobs=6)]: Done   6 tasks      | elapsed:  1.5min
+[Parallel(n_jobs=6)]: Done  13 tasks      | elapsed:  4.2min
+[Parallel(n_jobs=6)]: Done  20 tasks      | elapsed:  5.6min
+[Parallel(n_jobs=6)]: Done  24 out of  31 | elapsed:  5.7min remaining:  1.7min
+[Parallel(n_jobs=6)]: Done  28 out of  31 | elapsed:  7.1min remaining:   45.3s
+[Parallel(n_jobs=6)]: Done  31 out of  31 | elapsed:  8.1min finished
+
+Forecasting (test period, mean over VMs)
+  persistence     MAE 4.801 [4.2822, 5.3687]  skill 0.0  beats persistence on 0/31  p_holm=None
+  moving_average  MAE 4.993 [4.478, 5.5275]  skill -0.0461  beats persistence on 7/31  p_holm=0.013309
+  nlinear         MAE 4.941 [4.4687, 5.4442]  skill -0.0443  beats persistence on 10/31  p_holm=0.138963
+  gbr             MAE 3.765 [3.3969, 4.163]  skill 0.2062  beats persistence on 30/31  p_holm=5e-06
+  arima           MAE 4.989 [4.4755, 5.5266]  skill -0.0686  beats persistence on 20/31  p_holm=0.691921
+  lstm            MAE 3.873 [3.501, 4.2786]  skill 0.1802  beats persistence on 30/31  p_holm=0.0
+  combined        MAE 3.741 [3.3764, 4.1365]  skill 0.2095  beats persistence on 30/31  p_holm=0.0
+
+Scheduling at target 70%, start-up delay 5 min
+  oracle                               unmet   0.01%  capacity   9.62  unmet@reactive-cost 0.0161
+  predictive:arima                     unmet   5.98%  capacity   7.82  unmet@reactive-cost 4.562
+  predictive:arima+margin              unmet   2.53%  capacity   9.93  unmet@reactive-cost 3.0395
+  predictive:combined                  unmet   4.77%  capacity   7.96  unmet@reactive-cost 4.0931
+  predictive:combined+margin           unmet   2.41%  capacity   9.86  unmet@reactive-cost 2.8692
+  predictive:gbr                       unmet   4.64%  capacity   7.99  unmet@reactive-cost 4.0555
+  predictive:gbr+margin                unmet   2.34%  capacity   9.91  unmet@reactive-cost 2.7888
+  predictive:lstm                      unmet   5.28%  capacity   7.93  unmet@reactive-cost 4.4886
+  predictive:lstm+margin               unmet   2.63%  capacity   9.91  unmet@reactive-cost 3.2384
+  predictive:moving_average            unmet   5.48%  capacity   7.96  unmet@reactive-cost 4.731
+  predictive:moving_average+margin     unmet   3.04%  capacity   9.98  unmet@reactive-cost 3.705
+  predictive:nlinear                   unmet   4.63%  capacity   8.11  unmet@reactive-cost 4.0222
+  predictive:nlinear+margin            unmet   2.49%  capacity  10.14  unmet@reactive-cost 3.1168
+  predictive:persistence               unmet   3.16%  capacity   9.01  unmet@reactive-cost 3.1581
+  predictive:persistence+margin        unmet   1.84%  capacity  10.81  unmet@reactive-cost 2.3127
+  reactive                             unmet   3.16%  capacity   9.01  unmet@reactive-cost None
+
+Scheduling at target 70%, start-up delay 15 min
+  oracle                               unmet   0.02%  capacity   8.83  unmet@reactive-cost 0.0252
+  predictive:arima                     unmet   9.04%  capacity   7.51  unmet@reactive-cost 6.3663
+  predictive:arima+margin              unmet   3.27%  capacity   9.66  unmet@reactive-cost 3.9327
+  predictive:combined                  unmet   5.94%  capacity   7.74  unmet@reactive-cost 5.2543
+  predictive:combined+margin           unmet   3.17%  capacity   9.62  unmet@reactive-cost 3.8252
+  predictive:gbr                       unmet   5.81%  capacity   7.75  unmet@reactive-cost 5.2176
+  predictive:gbr+margin                unmet   3.07%  capacity   9.66  unmet@reactive-cost 3.6442
+  predictive:lstm                      unmet   6.44%  capacity   7.74  unmet@reactive-cost 5.6728
+  predictive:lstm+margin               unmet   3.44%  capacity   9.69  unmet@reactive-cost 4.189
+  predictive:moving_average            unmet   6.43%  capacity   7.82  unmet@reactive-cost 5.7804
+  predictive:moving_average+margin     unmet   3.72%  capacity   9.80  unmet@reactive-cost 4.646
+  predictive:nlinear                   unmet   5.92%  capacity   7.82  unmet@reactive-cost 5.1953
+  predictive:nlinear+margin            unmet   3.28%  capacity   9.88  unmet@reactive-cost 4.3694
+  predictive:persistence               unmet   4.18%  capacity   8.61  unmet@reactive-cost 4.1839
+  predictive:persistence+margin        unmet   2.53%  capacity  10.34  unmet@reactive-cost 3.1637
+  reactive                             unmet   4.18%  capacity   8.61  unmet@reactive-cost None
+
+Paired Wilcoxon tests across VMs (Holm-corrected), default target
+  predictive:combined vs reactive | delay=1 target=0.7 | sla_violation_rate                       diff   1.6097  p_holm 6.6e-05
+  predictive:combined vs reactive | delay=1 target=0.7 | avg_capacity                             diff  -1.0529  p_holm 6.6e-05
+  predictive:combined+margin vs reactive | delay=1 target=0.7 | sla_violation_rate                diff  -0.7516  p_holm 1.0
+  predictive:combined+margin vs reactive | delay=1 target=0.7 | avg_capacity                      diff   0.8445  p_holm 0.00088
+  predictive:combined+margin vs predictive:persistence+margin | delay=1 target=0.7 | sla_violation_rate diff   0.5677  p_holm 0.000231
+  predictive:combined+margin vs predictive:persistence+margin | delay=1 target=0.7 | avg_capacity diff  -0.9487  p_holm 0.003263
+  predictive:combined vs reactive | delay=3 target=0.7 | sla_violation_rate                       diff   1.7516  p_holm 6.6e-05
+  predictive:combined vs reactive | delay=3 target=0.7 | avg_capacity                             diff   -0.869  p_holm 6.6e-05
+  predictive:combined+margin vs reactive | delay=3 target=0.7 | sla_violation_rate                diff  -1.0097  p_holm 0.622495
+  predictive:combined+margin vs reactive | delay=3 target=0.7 | avg_capacity                      diff   1.0113  p_holm 8e-06
+  predictive:combined+margin vs predictive:persistence+margin | delay=3 target=0.7 | sla_violation_rate diff   0.6484  p_holm 0.000268
+  predictive:combined+margin vs predictive:persistence+margin | delay=3 target=0.7 | avg_capacity diff  -0.7194  p_holm 0.003263
+
+Wrote results to <repo>/outputs/experiments
+== Tuesday 27 October 2026 01:03:00 AM IST ablation
+Ablation: 7 variants on 31 VMs (3 in parallel)…
+[Parallel(n_jobs=3)]: Using backend LokyBackend with 3 concurrent workers.

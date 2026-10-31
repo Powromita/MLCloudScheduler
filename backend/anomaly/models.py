@@ -10,10 +10,11 @@ class AnomalyLogEntry(models.Model):
     cpu_usage       = models.FloatField()
     memory_usage    = models.FloatField()
     network_io      = models.FloatField()
+    disk_io         = models.FloatField(default=0.0)
     is_anomaly      = models.BooleanField(default=False)
     z_score_flag    = models.BooleanField(default=False)
     iforest_flag    = models.BooleanField(default=False)
-    pattern         = models.CharField(max_length=32, default="combined")
+    pattern         = models.CharField(max_length=32, default="bitbrains_trace")
     scheduler_type  = models.CharField(max_length=20, default="predictive")
 
     class Meta:

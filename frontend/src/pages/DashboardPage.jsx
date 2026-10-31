@@ -1,217 +1,156 @@
-// src/pages/DashboardPage.jsx — Research overview with Phase 2 multi-resource info
-import { useState, useEffect, useCallback } from 'react';
-import { mlAPI, metricsAPI } from '../services/api';
+// src/pages/DashboardPage.jsx — research overview
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { mlAPI } from '../services/api';
+import { ALL_MODELS, MODEL_META, fmt, fmtP, fmtPct } from '../constants/modelConfig';
+import { Callout, Loading, PageHeader, RoleBadge, StatBox } from '../components/ui';
 
 export default function DashboardPage() {
-  const [mlStatus, setMlStatus] = useState(null);
-  const [metrics, setMetrics]   = useState(null);
-  const [loading, setLoading]   = useState(true);
+  const [status, setStatus] = useState(null);
+  const [results, setResults] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const fetchAll = useCallback(async () => {
-    try {
-      const [mlRes, metRes] = await Promise.all([
-        mlAPI.status(),
-        metricsAPI.summary(),
-      ]);
-      setMlStatus(mlRes.data);
-      setMetrics(metRes.data);
-    } catch (e) { console.error(e); }
+    const [s, r] = await Promise.allSettled([mlAPI.status(), mlAPI.experimentResults()]);
+    if (s.status === 'fulfilled') setStatus(s.value.data);
+    if (r.status === 'fulfilled') setResults(r.value.data);
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchAll(); const id = setInterval(fetchAll, 30000); return () => clearInterval(id); }, [fetchAll]);
+  useEffect(() => { fetchAll(); }, [fetchAll]);
 
-  const s = mlStatus?.statuses || {};
-  const r = metrics?.reactive;
-  const p = metrics?.predictive;
-
-  const models = [
-    { key: 'lstm',     name: 'LSTM',     desc: 'Multi-Resource LSTM — 3-input (CPU, Memory, Network) deep learning forecaster' },
-    { key: 'arima',    name: 'ARIMA',    desc: 'Per-Channel ARIMA — independent order selection via AIC grid search per resource' },
-    { key: 'combined', name: 'Combined', desc: 'Adaptive Hybrid Ensemble — LSTM + ARIMA with per-resource inverse-RMSE weights' },
-    { key: 'gbr',      name: 'GBR',      desc: 'MultiOutput GradientBoosting — baseline tree-based regressor across all resources' },
-  ];
-
-  const fmtR2 = (v) => v != null ? v.toFixed(4) : '—';
-  const fmtVal = (v) => v != null ? v.toFixed(2) : '—';
+  const meta = status?.meta || {};
+  const selected = results?.meta?.selected_model || meta.selected_model;
+  const f = results?.forecast?.[selected];
+  const target = results?.meta?.default_target;
+  const sched = (delay, name) => results?.scheduling?.[delay]?.[name]?.[String(target)];
 
   return (
     <div>
-      <div className="page-header">
-        <div className="page-title">Research Overview</div>
-        <div className="page-subtitle">
-          ML-Based Adaptive Cloud Resource Scheduling — Multi-Resource Predictive vs Reactive Approach
-        </div>
-      </div>
+      <PageHeader
+        title="Research Overview"
+        subtitle="ML-based adaptive cloud resource scheduling — can forecasts of demand beat reactive autoscaling?"
+      />
 
-      {/* Hypothesis */}
       <div className="card">
-        <div className="section-title">Research Hypothesis</div>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.8 }}>
-          Current cloud resource scheduling relies on <strong style={{ color: 'var(--text-primary)' }}>reactive autoscaling</strong> —
-          resources are allocated only <em>after</em> overload is detected, introducing a provisioning lag of 30–120 seconds.
-          This project proposes using <strong style={{ color: 'var(--text-primary)' }}>ML-based predictive scheduling</strong> with
-          LSTM, ARIMA, and a Combined (LSTM+ARIMA) adaptive ensemble to forecast workload 5 steps ahead across
-          <strong style={{ color: 'var(--text-primary)' }}> three resource dimensions</strong> (CPU, Memory, Network I/O) and
-          proactively allocate resources <em>before</em> overload occurs on any resource.
-        </p>
-        <div style={{ marginTop: 16, padding: '12px 16px', background: 'var(--accent-glow)',
-                      borderRadius: 'var(--radius-md)', border: '1px solid var(--border)',
-                      fontFamily: 'JetBrains Mono, monospace', fontSize: 12, color: 'var(--text-secondary)' }}>
-          H0: Multi-resource predictive scheduling using LSTM/ARIMA forecasting reduces overload events by &ge;40%
-          compared to threshold-based reactive scheduling across gradual, spike, and periodic workload patterns,
-          considering CPU, memory, and network I/O simultaneously.
+        <div className="section-title">Research question</div>
+        <div className="prose">
+          <p>
+            Reactive autoscalers add capacity only <em>after</em> they see load rise, and new capacity takes
+            minutes to start, so sudden increases go unserved for a while. This project forecasts CPU, memory,
+            network and disk demand 5–25 minutes ahead and uses the forecasts to provision capacity in advance.
+          </p>
+          <p>
+            <strong>Proposed model:</strong> a CNN-BiLSTM with attention, per-window normalisation and P50/P90
+            outputs (<Link to="/model">details</Link>). It is compared with naive baselines (persistence, moving
+            average), an ML baseline (GBR) and a statistical baseline (ARIMA). An adaptive ensemble of the
+            CNN-BiLSTM and GBR is tested as an additional contribution.
+          </p>
+          <p>
+            <strong>Hypothesis:</strong> on real cloud traces, forecast-driven scaling leaves less demand
+            unmet than reactive scaling at the same average capacity. It is tested on the held-out test period of{' '}
+            {results?.meta?.n_vms ?? 'many'} Bitbrains VMs against naive baselines and a perfect-forecast oracle.
+          </p>
         </div>
       </div>
 
-      {/* Model Status */}
-      <div className="card">
-        <div className="section-title">Proposed Models — Status</div>
-        {loading ? <div className="loading-spinner" /> : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {models.map(({ key, name, desc }) => {
-              const info = mlStatus?.[key];
-              const ready = s[key];
-              return (
-                <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                                        padding: '14px 18px', background: 'var(--bg-input)',
-                                        borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 2 }}>{name}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{desc}</div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontFamily: 'JetBrains Mono, monospace', fontSize: 12 }}>
-                    {info?.r2 != null && (
-                      <>
-                        <span style={{ color: 'var(--text-muted)' }}>R² = <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{fmtR2(info.r2)}</span></span>
-                        <span style={{ color: 'var(--text-muted)' }}>RMSE = <span style={{ color: 'var(--text-primary)' }}>{fmtVal(info.rmse)}</span></span>
-                        <span style={{ color: 'var(--text-muted)' }}>MAE = <span style={{ color: 'var(--text-primary)' }}>{fmtVal(info.mae)}</span></span>
-                      </>
-                    )}
-                    <span className={`badge ${ready ? 'badge-green' : 'badge-red'}`}>
-                      {ready ? 'Trained' : 'Untrained'}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Model Accuracy Summary (C2) */}
-      {mlStatus && (
-        <div className="card">
-          <div className="section-title">Model Accuracy Summary</div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Model</th><th>Overall R²</th><th>CPU R²</th><th>MEM R²</th><th>NET R²</th><th>RMSE</th>
-                </tr>
-              </thead>
-              <tbody>
-                {models.map(({ key, name }) => {
-                  const info = mlStatus?.[key];
-                  const extra = info?.extra_info || {};
-                  const cpu_r2 = extra.cpu_r2 ?? extra.r2_cpu ?? null;
-                  const mem_r2 = extra.memory_r2 ?? extra.r2_memory ?? null;
-                  const net_r2 = extra.network_r2 ?? extra.r2_network ?? null;
-                  return (
-                    <tr key={key}>
-                      <td style={{ fontWeight: 700, fontSize: 13 }}>{name}</td>
-                      <td style={{ fontWeight: 700, color: (info?.r2 ?? 0) >= 0.9 ? 'var(--green)' : 'var(--text-secondary)' }}>
-                        {fmtR2(info?.r2)}
-                      </td>
-                      <td style={{ color: (cpu_r2 ?? 0) >= 0.9 ? 'var(--green)' : 'var(--text-secondary)' }}>
-                        {cpu_r2 != null ? cpu_r2.toFixed(4) : '—'}
-                      </td>
-                      <td style={{ color: (mem_r2 ?? 0) >= 0.9 ? 'var(--green)' : 'var(--text-secondary)' }}>
-                        {mem_r2 != null ? mem_r2.toFixed(4) : '—'}
-                      </td>
-                      <td style={{ color: (net_r2 ?? 0) >= 0.9 ? 'var(--green)' : 'var(--text-secondary)' }}>
-                        {net_r2 != null ? net_r2.toFixed(4) : '—'}
-                      </td>
-                      <td>{fmtVal(info?.rmse)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* Key Finding */}
-      {r && p && (
-        <div className="card">
-          <div className="section-title">Key Finding — Scheduler Comparison (Aggregated)</div>
-          <div className="grid-3">
-            <div className="research-card">
-              <h3>Reactive (Baseline)</h3>
-              <div className="stat">{r.avg_overload?.toFixed(1)}%</div>
-              <div className="label">Average overload rate across {r.run_count} runs</div>
-            </div>
-            <div className="research-card">
-              <h3>Predictive (Proposed)</h3>
-              <div className="stat">{p.avg_overload?.toFixed(1)}%</div>
-              <div className="label">Average overload rate across {p.run_count} runs</div>
-            </div>
-            <div className="research-card">
-              <h3>Overload Reduction</h3>
-              <div className="stat" style={{ color: 'var(--green)' }}>
-                {r.avg_overload > 0 ? ((r.avg_overload - p.avg_overload) / r.avg_overload * 100).toFixed(0) : '—'}%
+      {loading ? <Loading /> : (
+        <>
+          {results?.available ? (
+            <div className="card">
+              <div className="section-title" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>Key findings (test period, {results.meta.n_vms} VMs)</span>
+                <Link to="/results" className="btn btn-outline btn-sm">Full results →</Link>
               </div>
-              <div className="label">Target: 40–60% (Proposal V3, Table 2)</div>
+              <div className="grid-4" style={{ marginBottom: 16 }}>
+                {selected !== 'lstm' && results.forecast?.lstm && (
+                  <StatBox label="CNN-BiLSTM (proposed) vs persistence" value={fmtPct(results.forecast.lstm.skill_mean)}
+                           sub={`lower error on ${results.forecast.lstm.beats_persistence_vms}/${results.meta.n_vms} VMs · p=${fmtP(results.forecast.lstm.p_vs_persistence_holm)}`}
+                           color={results.forecast.lstm.skill_mean > 0 ? 'var(--green)' : 'var(--red)'} />
+                )}
+                <StatBox label={`${MODEL_META[selected]?.label} vs persistence`} value={fmtPct(f?.skill_mean)}
+                         sub={`lower error on ${f?.beats_persistence_vms}/${results.meta.n_vms} VMs · p=${fmtP(f?.p_vs_persistence_holm)}`}
+                         color={f?.skill_mean > 0 ? 'var(--green)' : 'var(--red)'} />
+                {(results.meta.delays || []).slice(0, 2).map(d => (
+                  <StatBox key={d} label={`Unmet demand, ${d * 5}-min start-up`}
+                           value={`${fmt(sched(d, 'reactive')?.sla_violation_rate?.mean)}% → ${fmt(sched(d, `predictive:${selected}+margin`)?.sla_violation_rate?.mean)}%`}
+                           sub={`reactive → ${MODEL_META[selected]?.label} + margin @ ${Math.round(target * 100)}% target`} />
+                ))}
+                <StatBox label="Oracle bound" value={`${fmt(sched(results.meta.delays?.[0], 'oracle')?.sla_violation_rate?.mean)}%`}
+                         sub="unmet demand with a perfect forecast" />
+              </div>
+              <Callout>
+                Capacity cost differs between these schedulers, so the Results page also compares them at
+                <strong> equal average capacity</strong> and against <strong>reactive + the same adaptive margin</strong>.
+                Read those columns before drawing conclusions.
+              </Callout>
             </div>
+          ) : (
+            <Callout tone="warn">
+              Experiment results are not generated yet. Run <code className="mono">make experiments</code>, then open Results.
+            </Callout>
+          )}
+
+          <div className="card">
+            <div className="section-title">Models — test-period accuracy on the training VM</div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Model</th><th>Description</th><th>MAE ↓</th><th>RMSE ↓</th><th>Skill ↑</th><th>CPU R²</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  {ALL_MODELS.map(m => {
+                    const s = status?.[m];
+                    return (
+                      <tr key={m} className={m === selected ? 'row-highlight' : ''}>
+                        <td style={{ fontWeight: 700, color: MODEL_META[m].color }}>
+                          {MODEL_META[m].label}
+                          <RoleBadge model={m} />
+                          {m === selected && <span className="badge badge-blue" style={{ marginLeft: 6 }}>used by scheduler</span>}
+                        </td>
+                        <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>{MODEL_META[m].desc}</td>
+                        <td className="metric-value">{fmt(s?.mae, 3)}</td>
+                        <td className="metric-value">{fmt(s?.rmse, 2)}</td>
+                        <td className={`metric-value ${s?.skill > 0 ? 'text-good' : s?.skill < 0 ? 'text-bad' : ''}`}>
+                          {m === 'persistence' ? '—' : fmtPct(s?.skill)}
+                        </td>
+                        <td className="metric-value">{fmt(s?.r2, 3)}</td>
+                        <td>
+                          <span className={`badge ${s?.ready ? 'badge-green' : 'badge-red'}`}>
+                            {s?.baseline ? 'baseline' : s?.ready ? 'trained' : 'untrained'}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {meta.selection_rule && (
+              <div className="text-muted" style={{ fontSize: 12, marginTop: 10 }}>
+                Scheduling model chosen by {meta.selection_rule}.
+              </div>
+            )}
           </div>
-        </div>
+        </>
       )}
 
-      {/* Novel Contributions */}
       <div className="card">
-        <div className="section-title">Novel Contributions — Phase 2</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="section-title">Pipeline</div>
+        <div className="grid-4">
           {[
-            { title: 'Multi-Resource Forecasting',
-              desc: 'Extended from single-signal (CPU-only) to 3-resource (CPU, Memory, Network I/O) prediction. All models now accept (20, 3) input windows and produce (5, 3) forecast tensors, enabling correlated resource scheduling.' },
-            { title: 'Per-Resource Ensemble Weights',
-              desc: 'The Combined model now computes independent inverse-RMSE weights for each resource dimension. LSTM may dominate CPU prediction while ARIMA may be preferred for memory forecasting, enabling fine-grained resource-specific model selection.' },
-            { title: 'Anomaly-Aware Scheduling',
-              desc: 'Integrated Rolling Z-Score + Isolation Forest anomaly detection. When anomalies are detected, the predictive scheduler temporarily lowers scale-up thresholds by 10%, providing proactive safety margins during unusual workload events.' },
-            { title: 'Rate-of-Change Spike Detection',
-              desc: 'The predictive scheduler includes a fast-path heuristic that detects spike onset via workload acceleration. If CPU increases by >15% of capacity in 3 steps, it triggers an immediate scale-up — bypassing the ML model for faster response.' },
-          ].map(({ title, desc }, i) => (
-            <div key={i} style={{ padding: '14px 18px', background: 'var(--bg-input)',
-                                  borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
-              <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11,
-                            color: 'var(--text-muted)', marginBottom: 4 }}>Contribution {i + 1}</div>
-              <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>{title}</div>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7 }}>{desc}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Methodology */}
-      <div className="card">
-        <div className="section-title">Methodology</div>
-        <div className="grid-3">
-          {[
-            { step: '01', title: 'Workload Simulation',
-              desc: 'Generate synthetic 3-resource cloud workloads (CPU, Memory, Network I/O) with 4 patterns. Memory lags CPU by ~3 steps (ρ≈0.75). Network exhibits Poisson-burst behavior.' },
-            { step: '02', title: 'Model Training',
-              desc: 'Train 4 models: GBR (baseline), LSTM (150 epochs, multi-output), per-channel ARIMA (AIC grid search), and Combined ensemble with per-resource inverse-RMSE weighting.' },
-            { step: '03', title: 'Evaluation',
-              desc: 'Compare reactive vs ML-predictive scheduling across per-resource overloads, utilisation, and cost. Anomaly-aware threshold adjustment enabled during predictive runs.' },
-          ].map(({ step, title, desc }) => (
-            <div key={step} style={{ padding: '18px 20px', background: 'var(--bg-input)',
-                                     borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
-              <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11,
-                            color: 'var(--text-muted)', marginBottom: 8 }}>Step {step}</div>
-              <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>{title}</div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.7 }}>{desc}</div>
-            </div>
+            ['01', 'Data', 'Bitbrains GWA-T-12 traces → CPU, memory, network, disk on a 0–100 scale. Split 70/10/20 in time order.', '/real-world'],
+            ['02', 'Train', 'CNN-BiLSTM (proposed), baselines and the adaptive ensemble — training segments only.', '/model'],
+            ['03', 'Simulate', 'Reactive, predictive and oracle schedulers with the same sizing rule and start-up delay.', '/findings'],
+            ['04', 'Evaluate', 'Test segments of many VMs; confidence intervals and paired significance tests.', '/results'],
+          ].map(([n, title, desc, to]) => (
+            <Link key={n} to={to} style={{ textDecoration: 'none' }}>
+              <div className="stat-box" style={{ textAlign: 'left', height: '100%' }}>
+                <div className="stat-label">Step {n}</div>
+                <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6, color: 'var(--text-primary)' }}>{title}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.7 }}>{desc}</div>
+              </div>
+            </Link>
           ))}
         </div>
       </div>

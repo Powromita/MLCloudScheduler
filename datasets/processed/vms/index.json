@@ -1,0 +1,157 @@
+{
+  "seed": 7,
+  "steps_per_vm": 5000,
+  "selection": "random order (seed=7); >= 5000 valid rows; mean CPU >= 5.0%; CPU std >= 2.0; primary VM excluded",
+  "vms": [
+    {
+      "vm_id": "243",
+      "source": "fastStorage/2013-8/243.csv",
+      "mean_cpu": 50.44
+    },
+    {
+      "vm_id": "1230",
+      "source": "fastStorage/2013-8/1230.csv",
+      "mean_cpu": 8.18
+    },
+    {
+      "vm_id": "287",
+      "source": "fastStorage/2013-8/287.csv",
+      "mean_cpu": 44.67
+    },
+    {
+      "vm_id": "971",
+      "source": "fastStorage/2013-8/971.csv",
+      "mean_cpu": 14.81
+    },
+    {
+      "vm_id": "247",
+      "source": "fastStorage/2013-8/247.csv",
+      "mean_cpu": 51.34
+    },
+    {
+      "vm_id": "239",
+      "source": "fastStorage/2013-8/239.csv",
+      "mean_cpu": 48.82
+    },
+    {
+      "vm_id": "199",
+      "source": "fastStorage/2013-8/199.csv",
+      "mean_cpu": 63.45
+    },
+    {
+      "vm_id": "196",
+      "source": "fastStorage/2013-8/196.csv",
+      "mean_cpu": 63.89
+    },
+    {
+      "vm_id": "622",
+      "source": "fastStorage/2013-8/622.csv",
+      "mean_cpu": 36.49
+    },
+    {
+      "vm_id": "1228",
+      "source": "fastStorage/2013-8/1228.csv",
+      "mean_cpu": 6.93
+    },
+    {
+      "vm_id": "775",
+      "source": "fastStorage/2013-8/775.csv",
+      "mean_cpu": 5.19
+    },
+    {
+      "vm_id": "718",
+      "source": "fastStorage/2013-8/718.csv",
+      "mean_cpu": 54.13
+    },
+    {
+      "vm_id": "1006",
+      "source": "fastStorage/2013-8/1006.csv",
+      "mean_cpu": 7.74
+    },
+    {
+      "vm_id": "890",
+      "source": "fastStorage/2013-8/890.csv",
+      "mean_cpu": 6.18
+    },
+    {
+      "vm_id": "195",
+      "source": "fastStorage/2013-8/195.csv",
+      "mean_cpu": 65.82
+    },
+    {
+      "vm_id": "686",
+      "source": "fastStorage/2013-8/686.csv",
+      "mean_cpu": 5.16
+    },
+    {
+      "vm_id": "211",
+      "source": "fastStorage/2013-8/211.csv",
+      "mean_cpu": 49.3
+    },
+    {
+      "vm_id": "860",
+      "source": "fastStorage/2013-8/860.csv",
+      "mean_cpu": 13.76
+    },
+    {
+      "vm_id": "344",
+      "source": "fastStorage/2013-8/344.csv",
+      "mean_cpu": 13.26
+    },
+    {
+      "vm_id": "617",
+      "source": "fastStorage/2013-8/617.csv",
+      "mean_cpu": 33.59
+    },
+    {
+      "vm_id": "291",
+      "source": "fastStorage/2013-8/291.csv",
+      "mean_cpu": 43.47
+    },
+    {
+      "vm_id": "388",
+      "source": "fastStorage/2013-8/388.csv",
+      "mean_cpu": 11.25
+    },
+    {
+      "vm_id": "869",
+      "source": "fastStorage/2013-8/869.csv",
+      "mean_cpu": 6.98
+    },
+    {
+      "vm_id": "198",
+      "source": "fastStorage/2013-8/198.csv",
+      "mean_cpu": 64.4
+    },
+    {
+      "vm_id": "713",
+      "source": "fastStorage/2013-8/713.csv",
+      "mean_cpu": 38.47
+    },
+    {
+      "vm_id": "690",
+      "source": "fastStorage/2013-8/690.csv",
+      "mean_cpu": 6.0
+    },
+    {
+      "vm_id": "183",
+      "source": "fastStorage/2013-8/183.csv",
+      "mean_cpu": 65.28
+    },
+    {
+      "vm_id": "285",
+      "source": "fastStorage/2013-8/285.csv",
+      "mean_cpu": 44.37
+    },
+    {
+      "vm_id": "865",
+      "source": "fastStorage/2013-8/865.csv",
+      "mean_cpu": 7.92
+    },
+    {
+      "vm_id": "973",
+      "source": "fastStorage/2013-8/973.csv",
+      "mean_cpu": 7.52
+    }
+  ]
+}

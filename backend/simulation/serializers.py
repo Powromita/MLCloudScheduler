@@ -1,4 +1,4 @@
-"""simulation/serializers.py — Updated for Phase 2 multi-resource fields."""
+"""simulation/serializers.py"""
 
 from rest_framework import serializers
 from .models import WorkloadRun, WorkloadDataPoint
@@ -7,7 +7,7 @@ from .models import WorkloadRun, WorkloadDataPoint
 class WorkloadDataPointSerializer(serializers.ModelSerializer):
     class Meta:
         model  = WorkloadDataPoint
-        fields = ["time_step", "workload", "memory_usage", "network_io"]
+        fields = ["time_step", "workload", "memory_usage", "network_io", "disk_io"]
 
 
 class WorkloadRunSerializer(serializers.ModelSerializer):
@@ -26,8 +26,8 @@ class WorkloadRunListSerializer(serializers.ModelSerializer):
 
 class GenerateWorkloadSerializer(serializers.Serializer):
     pattern = serializers.ChoiceField(
-        choices=["gradual", "spike", "periodic", "combined", "google_trace", "alibaba_trace"],
-        default="combined"
+        choices=["bitbrains_trace"],
+        default="bitbrains_trace"
     )
     steps   = serializers.IntegerField(min_value=50, max_value=1000, default=200)
     seed    = serializers.IntegerField(min_value=0, max_value=99999, default=42)

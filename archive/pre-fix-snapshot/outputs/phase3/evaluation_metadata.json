@@ -1,0 +1,17 @@
+{
+  "samples": 5000,
+  "split_index": 4000,
+  "test_fraction": 0.2,
+  "stride": 200,
+  "evaluation_windows": 5,
+  "window_size": 20,
+  "forecast_horizon": 5,
+  "resources": [
+    "cpu",
+    "memory",
+    "network",
+    "disk"
+  ],
+  "errors": {},
+  "warning": "Saved artifacts were evaluated as-is. Retrain using only the chronological training split before using this as final evidence."
+}

@@ -24,6 +24,14 @@ class EvaluationResult(models.Model):
     p_scale_up          = models.IntegerField(default=0)
     p_scale_down        = models.IntegerField(default=0)
 
+    # Unmet demand and capacity (the primary scheduling metrics)
+    r_sla_violation_rate = models.FloatField(default=0.0)
+    p_sla_violation_rate = models.FloatField(default=0.0)
+    r_avg_capacity       = models.FloatField(default=0.0)
+    p_avg_capacity       = models.FloatField(default=0.0)
+    forecast_model       = models.CharField(max_length=32, blank=True, default="")
+    target_util          = models.FloatField(default=0.7)
+
     # Derived
     overload_reduction  = models.FloatField()   # % improvement
     cost_difference     = models.FloatField()   # predictive - reactive

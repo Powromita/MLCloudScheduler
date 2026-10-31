@@ -1,0 +1,39 @@
+{
+  "weights": {
+    "lstm": {
+      "cpu": 0.5102,
+      "memory": 0.5622,
+      "network": 0.504,
+      "disk": 0.5032
+    },
+    "arima": {
+      "cpu": 0.4898,
+      "memory": 0.4378,
+      "network": 0.496,
+      "disk": 0.4968
+    }
+  },
+  "weight_source": "inverse validation RMSE",
+  "training": {
+    "cpu": {
+      "val_rmse_lstm": 7.0813,
+      "val_rmse_arima": 7.3771,
+      "w_lstm": 0.5102
+    },
+    "memory": {
+      "val_rmse_lstm": 3.1388,
+      "val_rmse_arima": 4.0315,
+      "w_lstm": 0.5622
+    },
+    "network": {
+      "val_rmse_lstm": 6.7563,
+      "val_rmse_arima": 6.8656,
+      "w_lstm": 0.504
+    },
+    "disk": {
+      "val_rmse_lstm": 10.2372,
+      "val_rmse_arima": 10.3709,
+      "w_lstm": 0.5032
+    }
+  }
+}

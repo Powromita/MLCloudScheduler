@@ -1,7 +1,24 @@
-numpy
-pandas
-scikit-learn
-matplotlib
-seaborn
-statsmodels
-joblib
+# Python 3.12+ (Django 6 requires it).
+#
+# Install (CPU-only PyTorch keeps the download small):
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements.txt
+# `make install` does both.
+
+# Web API
+Django==6.0.4
+djangorestframework==3.17.1
+django-cors-headers==4.9.0
+python-dotenv==1.2.2
+
+# Data and models
+numpy==2.4.2
+pandas==3.0.1
+scipy==1.17.1
+scikit-learn==1.8.0
+statsmodels==0.14.6
+joblib==1.5.3
+torch==2.11.0
+
+# Figures for the report (scripts/run_experiments.py)
+matplotlib==3.10.8

@@ -1,31 +1,27 @@
 // src/pages/MetricsPage.jsx
 import { useEffect, useState } from 'react';
-import { metricsAPI } from '../services/api';
+import { metricsAPI, mlAPI } from '../services/api';
+import { LEARNED_MODELS, MODEL_META, fmt, fmtPct } from '../constants/modelConfig';
+import { StatBox } from '../components/ui';
 
-function StatBox({ label, value, color='var(--text-primary)' }) {
-  return (
-    <div style={{ background:'var(--bg-input)', border:'1px solid var(--border-subtle)',
-                  borderRadius:'var(--radius-md)', padding:'14px 18px', textAlign:'center' }}>
-      <div style={{ fontSize:11, color:'var(--text-muted)', textTransform:'uppercase',
-                    letterSpacing:'0.08em', marginBottom:6 }}>{label}</div>
-      <div style={{ fontSize:20, fontWeight:800, color }}>{value ?? '—'}</div>
-    </div>
-  );
-}
+const pct = (v) => (v == null ? '—' : `${fmt(v)}%`);
 
 export default function MetricsPage() {
   const [records,  setRecords]  = useState([]);
   const [summary,  setSummary]  = useState(null);
-  const [filter,   setFilter]   = useState({ type:'', pattern:'' });
+  const [mlSummary, setMlSummary] = useState(null);
+  const [filter,   setFilter]   = useState({ type:'', pattern:'bitbrains_trace' });
   const [loading,  setLoading]  = useState(true);
 
   useEffect(() => {
     Promise.all([
-      metricsAPI.list({}),
+      metricsAPI.list({ pattern: 'bitbrains_trace' }),
       metricsAPI.summary(),
-    ]).then(([r, s]) => {
+      mlAPI.status(),
+    ]).then(([r, s, m]) => {
       setRecords(r.data);
       setSummary(s.data);
+      setMlSummary(m.data);
     }).catch(console.error)
       .finally(() => setLoading(false));
   }, []);
@@ -46,7 +42,8 @@ export default function MetricsPage() {
       <div className="page-header">
         <div className="page-title">Metrics</div>
         <div className="page-subtitle">
-          Aggregated performance metrics across all scheduler runs.
+          Totals across every scheduler run made from this dashboard (Scheduler Lab, API). For the
+          controlled multi-VM comparison see Results.
         </div>
       </div>
 
@@ -59,13 +56,26 @@ export default function MetricsPage() {
             <div className="card" style={{ marginBottom: 24 }}>
               <div className="section-title">Global Summary</div>
               <div className="grid-3" style={{ marginBottom: 16 }}>
-                <StatBox label="Total Scheduler Runs" value={overall?.total_runs} />
-                <StatBox label="Avg Overload Rate" value={overall?.avg_overload?.toFixed(2)+'%'} color="var(--red)" />
-                <StatBox label="Avg CPU Usage" value={overall?.avg_cpu?.toFixed(2)+'%'} />
-                <StatBox label="Avg Memory Usage" value={overall?.avg_memory?.toFixed(2)+'%'} />
-                <StatBox label="Avg Network Usage" value={overall?.avg_network?.toFixed(2)+'%'} />
-                <StatBox label="Avg Capacity" value={overall?.avg_capacity?.toFixed(2)} />
+                <StatBox label="Total scheduler runs" value={overall?.total_runs} />
+                <StatBox label="Avg unmet demand" value={pct(overall?.avg_sla_violation)} color="var(--red)" />
+                <StatBox label="Avg overload rate (>80%)" value={pct(overall?.avg_overload)} />
+                <StatBox label="Avg CPU utilisation" value={pct(overall?.avg_cpu)} />
+                <StatBox label="Avg memory utilisation" value={pct(overall?.avg_memory)} />
+                <StatBox label="Avg capacity (units)" value={fmt(overall?.avg_capacity)} />
               </div>
+
+              {mlSummary && (
+                <div style={{ margin: '12px 0 20px' }}>
+                  <div style={{ fontWeight: 700, marginBottom: 8 }}>Forecast models — test-period MAE on the training VM</div>
+                  <div className="grid-4">
+                    {LEARNED_MODELS.map(k => (
+                      <StatBox key={k} label={MODEL_META[k].label}
+                               value={fmt(mlSummary[k]?.mae, 3)}
+                               sub={`skill ${fmtPct(mlSummary[k]?.skill)} · hit ±5pp ${fmtPct(mlSummary[k]?.accuracy)}`} />
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="grid-2">
                 <div>
@@ -74,11 +84,11 @@ export default function MetricsPage() {
                   </div>
                   <div className="grid-3">
                     <StatBox label="Runs"         value={react?.total_runs} />
-                    <StatBox label="Avg Overload" value={react?.avg_overload?.toFixed(2)+'%'} color="var(--red)" />
-                    <StatBox label="Avg CPU"      value={react?.avg_cpu?.toFixed(2)+'%'} />
-                    <StatBox label="Avg Memory"   value={react?.avg_memory?.toFixed(2)+'%'} />
-                    <StatBox label="Avg Network"  value={react?.avg_network?.toFixed(2)+'%'} />
-                    <StatBox label="Avg Capacity" value={react?.avg_capacity?.toFixed(2)} />
+                    <StatBox label="Avg unmet demand" value={pct(react?.avg_sla_violation)} />
+                    <StatBox label="Avg overload" value={pct(react?.avg_overload)} />
+                    <StatBox label="Avg CPU"      value={pct(react?.avg_cpu)} />
+
+                    <StatBox label="Avg capacity" value={fmt(react?.avg_capacity)} />
                   </div>
                 </div>
                 <div>
@@ -87,11 +97,11 @@ export default function MetricsPage() {
                   </div>
                   <div className="grid-3">
                     <StatBox label="Runs"         value={pred?.total_runs} />
-                    <StatBox label="Avg Overload" value={pred?.avg_overload?.toFixed(2)+'%'} color="var(--green)" />
-                    <StatBox label="Avg CPU"      value={pred?.avg_cpu?.toFixed(2)+'%'} />
-                    <StatBox label="Avg Memory"   value={pred?.avg_memory?.toFixed(2)+'%'} />
-                    <StatBox label="Avg Network"  value={pred?.avg_network?.toFixed(2)+'%'} />
-                    <StatBox label="Avg Capacity" value={pred?.avg_capacity?.toFixed(2)} />
+                    <StatBox label="Avg unmet demand" value={pct(pred?.avg_sla_violation)} />
+                    <StatBox label="Avg overload" value={pct(pred?.avg_overload)} />
+                    <StatBox label="Avg CPU"      value={pct(pred?.avg_cpu)} />
+
+                    <StatBox label="Avg capacity" value={fmt(pred?.avg_capacity)} />
                   </div>
                 </div>
               </div>
@@ -108,6 +118,7 @@ export default function MetricsPage() {
                   <option value="">All</option>
                   <option value="reactive">Reactive</option>
                   <option value="predictive">Predictive</option>
+                  <option value="oracle">Oracle</option>
                 </select>
               </div>
               <div>
@@ -115,8 +126,7 @@ export default function MetricsPage() {
                 <select className="form-control" style={{width:160}}
                   value={filter.pattern} onChange={e=>setFilter(f=>({...f, pattern:e.target.value}))}>
                   <option value="">All</option>
-                  {['gradual','spike','periodic','combined'].map(p =>
-                    <option key={p} value={p}>{p}</option>)}
+                  <option value="bitbrains_trace">Bitbrains GWA-T-12</option>
                 </select>
               </div>
               <button className="btn btn-outline" onClick={handleFilter}>Apply Filter</button>
@@ -134,12 +144,12 @@ export default function MetricsPage() {
               </div>
             ) : (
               <div className="table-wrap">
-                <table style={{ minWidth: 1250 }}>
+                <table style={{ minWidth: 1100 }}>
                   <thead>
                     <tr>
-                      <th>ID</th><th>Type</th><th>Pattern</th><th>Steps</th>
-                      <th>Overloads</th><th>Overload%</th><th>Avg CPU</th><th>Avg Memory</th><th>Avg Network</th>
-                      <th>Avg Cap</th><th>Cost</th><th>↑ Up</th><th>↓ Down</th><th>Created</th>
+                      <th>ID</th><th>Type</th><th>Model</th><th>Target</th><th>Steps</th>
+                      <th>Unmet %</th><th>Overload %</th><th>Avg CPU</th><th>Avg Memory</th>
+                      <th>Avg Cap</th><th>↑ Up</th><th>↓ Down</th><th>Created</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -147,25 +157,20 @@ export default function MetricsPage() {
                       <tr key={r.id}>
                         <td>#{r.id}</td>
                         <td>
-                          <span className={`badge ${r.scheduler_type==='reactive'?'badge-red':'badge-green'}`}>
+                          <span className={`badge ${r.scheduler_type==='reactive'?'badge-red':r.scheduler_type==='oracle'?'badge-blue':'badge-green'}`}>
                             {r.scheduler_type}
                           </span>
                         </td>
-                        <td>
-                          <span className={`badge ${r.pattern==='spike'?'badge-red':r.pattern==='gradual'?'badge-green':r.pattern==='periodic'?'badge-yellow':'badge-purple'}`}>
-                            {r.pattern}
-                          </span>
-                        </td>
+                        <td>{MODEL_META[r.forecast_model]?.label ?? '—'}{r.use_margin ? ' + margin' : ''}</td>
+                        <td>{Math.round((r.target_util ?? 0.7) * 100)}%</td>
                         <td>{r.steps}</td>
-                        <td style={{color: r.overload_events>0?'var(--red)':'var(--green)', fontWeight:600}}>
-                          {r.overload_events}
+                        <td style={{ color: r.sla_violations > 0 ? 'var(--red)' : 'var(--green)', fontWeight: 600 }}>
+                          {fmt(r.sla_violation_rate)}%
                         </td>
-                        <td>{r.overload_rate?.toFixed(1)}%</td>
-                        <td>{r.avg_cpu?.toFixed(1)}%</td>
-                        <td>{r.avg_memory?.toFixed(1)}%</td>
-                        <td>{r.avg_network?.toFixed(1)}%</td>
-                        <td>{r.avg_capacity?.toFixed(1)}</td>
-                        <td>{r.total_cost?.toFixed(0)}</td>
+                        <td>{fmt(r.overload_rate, 1)}%</td>
+                        <td>{fmt(r.avg_cpu, 1)}%</td>
+                        <td>{fmt(r.avg_memory, 1)}%</td>
+                        <td>{fmt(r.avg_capacity, 1)}</td>
                         <td>{r.scale_up_count}</td>
                         <td>{r.scale_down_count}</td>
                         <td style={{ fontSize: 12 }}>{new Date(r.created_at).toLocaleString()}</td>

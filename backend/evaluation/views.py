@@ -21,7 +21,10 @@ class RunEvaluationView(APIView):
             return Response(ser.errors, status=status.HTTP_400_BAD_REQUEST)
         d = ser.validated_data
         try:
-            result = run_full_evaluation(d["pattern"], d["steps"], d["seed"])
+            result = run_full_evaluation(d["pattern"], d["steps"], d["seed"],
+                                         target_util=d["target_util"],
+                                         model_type=d.get("model_type"),
+                                         use_margin=d["use_margin"])
             return Response(EvaluationResultSerializer(result).data, status=status.HTTP_201_CREATED)
         except Exception as exc:
             logger.exception("Evaluation failed")
@@ -37,7 +40,7 @@ class EvaluationListView(APIView):
 
 
 class EvaluationComparisonView(APIView):
-    """GET /api/evaluation/comparison/?pattern=combined — latest comparison."""
+    """GET /api/evaluation/comparison/?pattern=bitbrains_trace — latest comparison."""
 
     def get(self, request):
         pattern = request.query_params.get("pattern")

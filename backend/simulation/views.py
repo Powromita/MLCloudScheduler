@@ -9,12 +9,13 @@ from .models import WorkloadRun
 from .serializers import (WorkloadRunSerializer, WorkloadRunListSerializer,
                            GenerateWorkloadSerializer)
 from .services import generate_and_save
+from ml_model.constants import WORKLOAD_PATTERN
 
 logger = logging.getLogger(__name__)
 
 
 class GenerateWorkloadView(APIView):
-    """POST /api/simulation/generate/ — generate synthetic workload."""
+    """POST /api/simulation/generate/ — save a Bitbrains trace slice."""
 
     def post(self, request):
         ser = GenerateWorkloadSerializer(data=request.data)
@@ -61,11 +62,51 @@ class WorkloadRunDetailView(APIView):
             return Response({"error": "Not found"}, status=status.HTTP_404_NOT_FOUND)
 
 
+class DatasetInfoView(APIView):
+    """GET /api/simulation/dataset-info/ — trace size, split, training-pool and evaluation VMs."""
+
+    def get(self, request):
+        import json
+        import os
+
+        from data.bitbrains_loader import TRAIN_VM_INDEX, VM_INDEX, load
+        from model.config import CONTEXT_SIZE, FORECAST_HORIZON, RESOURCE_NAMES, STEP_MINUTES
+        from model.data_split import split_bounds
+
+        data = load()
+        bounds = split_bounds(len(data))
+        def read_index(path):
+            if not os.path.exists(path):
+                return {}
+            with open(path) as fh:
+                return json.load(fh)
+
+        vms = read_index(VM_INDEX)
+        train_vms = read_index(TRAIN_VM_INDEX)
+        stats = {
+            name: {"mean": round(float(data[:, i].mean()), 2), "max": round(float(data[:, i].max()), 2)}
+            for i, name in enumerate(RESOURCE_NAMES)
+        }
+        return Response({
+            "dataset": "Bitbrains GWA-T-12 fastStorage",
+            "primary_vm": "193",
+            "n_steps": int(len(data)),
+            "step_minutes": STEP_MINUTES,
+            "split": {k: {"start": a, "end": b, "days": round((b - a) * STEP_MINUTES / 1440, 1)}
+                      for k, (a, b) in bounds.items()},
+            "context_size": CONTEXT_SIZE,
+            "forecast_horizon": FORECAST_HORIZON,
+            "resource_stats": stats,
+            "evaluation_vms": vms,
+            "training_vms": train_vms,
+        })
+
+
 class TracePreviewView(APIView):
     """GET /api/simulation/trace-preview/ — Fetch full trace data without saving to DB."""
 
     def get(self, request):
-        pattern = request.query_params.get("pattern", "google_trace")
+        pattern = request.query_params.get("pattern", WORKLOAD_PATTERN)
         steps = int(request.query_params.get("steps", 10000))
         seed = int(request.query_params.get("seed", 0))
         from model.workload_generator import generate_multivariate_records

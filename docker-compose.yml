@@ -1,7 +1,9 @@
-
-
 services:
-  # ── 1. Trainer — runs model/train_all.py once, produces saved_models/ ──────
+  # ── 1. Trainer — retrains the models only when SKIP_TRAINING=0 ─────────────
+  # The image already contains the trained models in models/, so by default
+  # this step is skipped and the stack starts in seconds:
+  #   docker compose up --build                     # use shipped models
+  #   SKIP_TRAINING=0 docker compose up --build     # retrain first (~1.5 h, CPU only)
   trainer:
     build:
       context: .
@@ -9,15 +11,15 @@ services:
       network: host
     container_name: ml-scheduler-trainer
     volumes:
-      - model_artifacts:/app/model/saved_models
+      - model_artifacts:/app/models
     environment:
       - MPLBACKEND=Agg
       - PYTHONPATH=/app
-      - SKIP_TRAINING=${SKIP_TRAINING:-0}
+      - SKIP_TRAINING=${SKIP_TRAINING:-1}
     working_dir: /app
     command: ["python", "model/train_all.py"]
 
-  # ── 2. Backend — Django REST API ────────────────────────────────────────────
+  # ── 2. Backend — Django REST API on :8000 ───────────────────────────────────
   backend:
     build:
       context: .
@@ -27,7 +29,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - model_artifacts:/app/model/saved_models
+      - model_artifacts:/app/models
       - ./backend:/app/backend
     environment:
       - MPLBACKEND=Agg
@@ -37,7 +39,7 @@ services:
       trainer:
         condition: service_completed_successfully
 
-  # ── 3. Frontend — React/Vite ────────────────────────────────────────────────
+  # ── 3. Frontend — React build served on :3000 ───────────────────────────────
   frontend:
     build:
       context: .

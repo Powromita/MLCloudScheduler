@@ -1,0 +1,17 @@
+# Normalise line endings so the project works the same on Linux, macOS and Windows.
+* text=auto
+
+# Must stay LF (shell scripts, Makefile, Docker)
+*.sh        text eol=lf
+Makefile    text eol=lf
+Dockerfile* text eol=lf
+*.yml       text eol=lf
+
+# Binary artifacts — never touch
+*.npy       binary
+*.pkl       binary
+*.pt        binary
+*.png       binary
+*.pdf       binary
+*.zip       binary
+*.sqlite3   binary

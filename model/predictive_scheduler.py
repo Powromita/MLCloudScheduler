@@ -1,235 +1,113 @@
 """
 model/predictive_scheduler.py
 ------------------------------
-Multi-resource ML-based predictive scheduler with anomaly-aware
-threshold adjustment.
+Predictive scheduler: sizes capacity for *forecast* demand.
 
-Uses the Combined (LSTM+ARIMA) ensemble to forecast 5 steps ahead
-for all three resources. Scales up proactively when ANY forecasted
-resource exceeds its threshold, and includes a rate-of-change
-spike-detection fast-path for sudden workload surges.
+At step t the decision only takes effect at t + 1 + provisioning_delay, so
+the scheduler plans for the forecast peak over the steps it will cover:
+    planned = max((forecast + margin)[delay:])     # forecast[0] is t+1
 
-Anomaly integration:
-  If an AnomalyDetector is available, detected anomalies temporarily
-  lower the scale-up thresholds by 10% to provide a safety margin.
+Adaptive safety margin (``margin_quantile``)
+  Models trained for low average error under-predict sudden peaks, and
+  peaks are what cause unmet demand. With a margin, the scheduler keeps its
+  own recent forecast errors (the last ``margin_window`` steps, one day by
+  default) and adds their ``margin_quantile`` (e.g. 90th percentile) of
+  under-prediction, per horizon and resource. Only errors that have already
+  been observed are used, so no future information leaks in. This is the
+  idea behind online conformal prediction.
+
+Optional anomaly headroom: if the anomaly detector flags the latest
+observation, the target utilisation is lowered by ``anomaly_headroom``
+(e.g. 0.70 → 0.63) for that decision.
+
+The forecaster is pluggable:
+  * default — live inference with ``model_type`` on the recent history
+  * ``forecast_fn(history, t)`` — e.g. a lookup of precomputed forecasts in
+    the offline experiments (same numbers, much faster)
 """
 
-import os, sys
+from __future__ import annotations
+
+from collections import deque
+from typing import Callable
+
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from model.config import FORECAST_HORIZON
+from model.scheduler_base import BaseScheduler
 
-from model.metrics_collector import CAPACITY_PER_UNIT
+MARGIN_WINDOW = 288      # one day of 5-minute steps
+MARGIN_MIN_SAMPLES = 24  # two hours before the margin switches on
 
-MODEL_DIR = os.path.join(os.path.dirname(__file__), "saved_models")
 
+class PredictiveScheduler(BaseScheduler):
+    scheduler_type = "predictive"
 
-class PredictiveScheduler:
-    """
-    Multi-resource predictive scheduler with ML-based forecasting.
-
-    Parameters
-    ----------
-    window_size      : rolling window of observations kept for prediction
-    horizon          : forecast horizon (steps ahead)
-    cpu_up_thresh    : CPU threshold for proactive scale-up
-    mem_up_thresh    : Memory threshold for proactive scale-up
-    net_up_thresh    : Network I/O threshold for proactive scale-up
-    scale_down_threshold : All resources below this → scale-in candidate
-    cooldown_steps   : minimum steps between scaling actions
-    min_capacity     : minimum resource units
-    max_capacity     : maximum resource units
-    """
-
-    def __init__(
-        self,
-        window_size: int = 20,
-        horizon: int = 5,
-        cpu_up_thresh: float = 65.0,
-        mem_up_thresh: float = 65.0,
-        net_up_thresh: float = 70.0,
-        scale_down_threshold: float = 30.0,
-        cooldown_steps: int = 3,
-        min_capacity: int = 1,
-        max_capacity: int = 20,
-        retrain_every: int = 10,
-        # Legacy parameter for backward compat
-        scale_up_threshold: float | None = None,
-    ):
-        self.window_size   = window_size
-        self.horizon       = horizon
-        self.cpu_up_thresh = cpu_up_thresh
-        self.mem_up_thresh = mem_up_thresh
-        self.net_up_thresh = net_up_thresh
-        self.scale_down_threshold = scale_down_threshold
-        self.cooldown_steps = cooldown_steps
-        self.min_capacity  = min_capacity
-        self.max_capacity  = max_capacity
-        self.retrain_every = retrain_every
-
-        self.capacity      = min_capacity
-        self._history      = []       # list of [cpu, mem, net] observations
-        self._cooldown     = 0
-        self._model        = None
-        self._anomaly_det  = None
-        self._last_trigger = "none"
-
-    def _load_model(self):
-        """Lazy-load the combined forecaster."""
-        if self._model is not None:
-            return
-        try:
-            from model.combined_model import CombinedForecaster
-            m = CombinedForecaster()
-            if m.load():
-                self._model = m
-        except Exception:
-            pass
-
-    def _load_anomaly_detector(self):
-        """Lazy-load anomaly detector if available."""
-        if self._anomaly_det is not None:
-            return
-        try:
-            from model.anomaly_detector import AnomalyDetector
-            det = AnomalyDetector()
-            if det.load():
-                self._anomaly_det = det
-        except Exception:
-            pass
-
-    def observe(self, load: float, cpu_pct: float | None = None,
-                mem_pct: float | None = None, net_pct: float | None = None):
-        """
-        Record a single step of multi-resource observations.
-
-        Parameters
-        ----------
-        load : float
-            Raw workload value.
-        cpu_pct, mem_pct, net_pct : float, optional
-            Explicit utilisation percentages. If not provided,
-            derived from load and capacity.
-        """
-        if cpu_pct is None:
-            cpu_pct = min((load / max(self.capacity * CAPACITY_PER_UNIT, 1)) * 100.0, 100.0)
-        if mem_pct is None:
-            mem_pct = cpu_pct * 0.7
-        if net_pct is None:
-            net_pct = cpu_pct * 0.5
-
-        self._history.append([cpu_pct, mem_pct, net_pct])
-
-    def decide(self) -> int:
-        """
-        Make a proactive scaling decision using ML forecasts.
-
-        Returns
-        -------
-        int
-            Updated capacity.
-        """
-        self._load_model()
-        self._load_anomaly_detector()
-
-        if self._cooldown > 0:
-            self._cooldown -= 1
-
-        # Need enough history for the forecaster window
-        if len(self._history) < self.window_size:
-            return self.capacity
-
-        window = np.array(self._history[-self.window_size:], dtype=np.float32)
-
-        # Rate-of-change fast-path: detect spike onset via acceleration
-        if len(self._history) >= 4:
-            recent = [h[0] for h in self._history[-4:]]  # CPU signal
-            grad = np.diff(recent)
-            accel = np.diff(grad)
-            cap_fraction = self.capacity * CAPACITY_PER_UNIT
-            if any(a > 0.15 * cap_fraction for a in accel):
-                if self._cooldown == 0:
-                    self.capacity = min(self.capacity + 1, self.max_capacity)
-                    self._cooldown = self.cooldown_steps
-                    self._last_trigger = "spike_fast_path"
-                    return self.capacity
-
-        # Anomaly-aware threshold adjustment
-        cpu_thresh = self.cpu_up_thresh
-        mem_thresh = self.mem_up_thresh
-        net_thresh = self.net_up_thresh
-
-        if self._anomaly_det is not None:
-            try:
-                latest = window[-1:]  # (1, 3)
-                is_anomaly = self._anomaly_det.detect(latest)
-                if is_anomaly:
-                    # Lower thresholds by 10% during anomalies
-                    cpu_thresh *= 0.9
-                    mem_thresh *= 0.9
-                    net_thresh *= 0.9
-            except Exception:
-                pass
-
-        # ML-based forecasting
-        should_scale_up  = False
-        should_scale_down = False
-        trigger = "none"
-
-        if self._model is not None and self._model.is_ready():
-            try:
-                forecast = self._model.predict(window)  # (horizon, 3)
-                # Check if any forecasted resource exceeds threshold
-                cpu_forecast = forecast[:, 0]
-                mem_forecast = forecast[:, 1]
-                net_forecast = forecast[:, 2]
-
-                if np.any(cpu_forecast > cpu_thresh):
-                    should_scale_up = True
-                    trigger = "cpu_forecast"
-                if np.any(mem_forecast > mem_thresh):
-                    should_scale_up = True
-                    trigger = trigger + ",mem_forecast" if trigger != "none" else "mem_forecast"
-                if np.any(net_forecast > net_thresh):
-                    should_scale_up = True
-                    trigger = trigger + ",net_forecast" if trigger != "none" else "net_forecast"
-
-                # Scale-down: all forecasted values are low
-                if (np.all(cpu_forecast < self.scale_down_threshold) and
-                    np.all(mem_forecast < self.scale_down_threshold) and
-                    np.all(net_forecast < self.scale_down_threshold)):
-                    should_scale_down = True
-                    trigger = "all_low_forecast"
-            except Exception:
-                pass
-        else:
-            # Fallback: use last known values as naive forecast
-            last = window[-1]
-            if (last[0] > cpu_thresh or last[1] > mem_thresh or last[2] > net_thresh):
-                should_scale_up = True
-                trigger = "threshold_fallback"
-            if all(v < self.scale_down_threshold for v in last):
-                should_scale_down = True
-                trigger = "all_low_fallback"
-
-        self._last_trigger = trigger
-
-        # Apply decisions with cooldown
-        if should_scale_up and self._cooldown == 0:
-            self.capacity = min(self.capacity + 1, self.max_capacity)
-            self._cooldown = self.cooldown_steps
-        elif should_scale_down and not should_scale_up and self._cooldown == 0:
-            self.capacity = max(self.capacity - 1, self.min_capacity)
-            self._cooldown = self.cooldown_steps
-
-        return self.capacity
-
-    @property
-    def last_trigger(self) -> str:
-        return self._last_trigger
+    def __init__(self, model_type: str = "gbr",
+                 forecast_fn: Callable[[np.ndarray, int | None], np.ndarray] | None = None,
+                 anomaly_detector=None, anomaly_headroom: float = 0.0,
+                 margin_quantile: float | None = None, margin_window: int = MARGIN_WINDOW,
+                 **kwargs):
+        self.model_type = model_type
+        self.forecast_fn = forecast_fn
+        self.anomaly_detector = anomaly_detector
+        self.anomaly_headroom = anomaly_headroom
+        self.margin_quantile = margin_quantile
+        self.margin_window = margin_window
+        self.last_forecast: np.ndarray | None = None
+        super().__init__(**kwargs)
 
     def reset(self):
-        self.capacity  = self.min_capacity
-        self._history  = []
-        self._cooldown = 0
-        self._last_trigger = "none"
+        super().reset()
+        self._anomaly_flag = False
+        self._n_obs = 0
+        self._pending: deque = deque(maxlen=FORECAST_HORIZON)   # (origin, raw forecast)
+        self._errors = [deque(maxlen=self.margin_window) for _ in range(FORECAST_HORIZON)]
+        if self.anomaly_detector is not None:
+            self.anomaly_detector.reset()
+
+    # ── observation ──────────────────────────────────────────────────────────
+    def observe(self, demand) -> None:
+        demand = np.asarray(demand, dtype=float)
+        # Score earlier forecasts that targeted this step (index = _n_obs).
+        for origin, fc in self._pending:
+            h = self._n_obs - origin
+            if 0 <= h < len(fc):
+                self._errors[h].append(demand - fc[h])
+        super().observe(demand)
+        self._n_obs += 1
+        if self.anomaly_detector is not None and self.anomaly_headroom > 0:
+            self._anomaly_flag = bool(self.anomaly_detector.detect(demand))
+
+    # ── margin ───────────────────────────────────────────────────────────────
+    def current_margin(self) -> np.ndarray:
+        """(horizon, 4) margin from recent under-predictions (0 if not enough yet)."""
+        margin = np.zeros((FORECAST_HORIZON, 4))
+        if self.margin_quantile is None:
+            return margin
+        for h, errs in enumerate(self._errors):
+            if len(errs) >= MARGIN_MIN_SAMPLES:
+                margin[h] = np.maximum(np.quantile(np.array(errs), self.margin_quantile, axis=0), 0.0)
+        return margin
+
+    # ── decision ─────────────────────────────────────────────────────────────
+    def _forecast(self, t: int | None) -> np.ndarray:
+        if self.forecast_fn is not None:
+            return np.asarray(self.forecast_fn(self.history, t), dtype=float)
+        from model.inference import predict_array
+        return predict_array(self.model_type, self.history)
+
+    def planned_demand(self, t: int | None):
+        try:
+            forecast = self._forecast(t)
+            self._pending.append((self._n_obs, forecast))
+            adjusted = forecast + self.current_margin()[: len(forecast)]
+            self.last_forecast = adjusted
+            planned = adjusted[self.provisioning_delay:].max(axis=0)
+        except (FileNotFoundError, RuntimeError, ValueError):
+            # No trained model: fall back to the last observation (= reactive).
+            planned = np.asarray(self._history[-1], dtype=float)
+        util = self.target_util
+        if self._anomaly_flag:
+            util = self.target_util * (1.0 - self.anomaly_headroom)
+        return planned, util

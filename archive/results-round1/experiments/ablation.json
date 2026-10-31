@@ -1,0 +1,125 @@
+{
+  "generated_at": "2026-10-31T09:17:17+00:00",
+  "metric_note": "MAE in percentage points over 4 resources and 5 horizons, test segments of the training VM + 30 unseen VMs; skill vs persistence. Each variant changes one thing; everything else is identical.",
+  "variants": [
+    {
+      "name": "ensemble",
+      "description": "Main model: full CNN-BiLSTM, average of several seeds (as reported in Results)",
+      "removed": null,
+      "val_mae": 2.2491,
+      "test_mae_mean": 3.8728,
+      "test_mae_ci95": [
+        3.5009,
+        4.2786
+      ],
+      "skill_mean": 0.1802,
+      "beats_persistence_vms": 30,
+      "worse_than_full_vms": null,
+      "n_vms": 31,
+      "best_epoch": 50,
+      "seconds": 3.5
+    },
+    {
+      "name": "full",
+      "description": "Full model, single seed: RevIN + features + CNN + BiLSTM + attention, multi-VM training",
+      "removed": null,
+      "val_mae": 2.2783,
+      "test_mae_mean": 3.8886,
+      "test_mae_ci95": [
+        3.5076,
+        4.307
+      ],
+      "skill_mean": 0.1787,
+      "beats_persistence_vms": 30,
+      "worse_than_full_vms": null,
+      "n_vms": 31,
+      "best_epoch": 58,
+      "seconds": 359.3
+    },
+    {
+      "name": "no_revin",
+      "description": "Without per-window normalisation (log1p + global scaling instead)",
+      "removed": "per-window normalisation",
+      "val_mae": 2.6997,
+      "test_mae_mean": 4.2824,
+      "test_mae_ci95": [
+        3.8006,
+        4.8236
+      ],
+      "skill_mean": 0.1016,
+      "beats_persistence_vms": 24,
+      "worse_than_full_vms": 23,
+      "n_vms": 31,
+      "best_epoch": 39,
+      "seconds": 283.7
+    },
+    {
+      "name": "no_cnn",
+      "description": "Without the Conv1D block (linear projection instead)",
+      "removed": "CNN block",
+      "val_mae": 2.2637,
+      "test_mae_mean": 3.9228,
+      "test_mae_ci95": [
+        3.5549,
+        4.3304
+      ],
+      "skill_mean": 0.1676,
+      "beats_persistence_vms": 30,
+      "worse_than_full_vms": 18,
+      "n_vms": 31,
+      "best_epoch": 60,
+      "seconds": 461.3
+    },
+    {
+      "name": "no_attention",
+      "description": "Without temporal attention (last BiLSTM state instead)",
+      "removed": "attention",
+      "val_mae": 2.2932,
+      "test_mae_mean": 3.9152,
+      "test_mae_ci95": [
+        3.5473,
+        4.3149
+      ],
+      "skill_mean": 0.1695,
+      "beats_persistence_vms": 29,
+      "worse_than_full_vms": 21,
+      "n_vms": 31,
+      "best_epoch": 41,
+      "seconds": 254.1
+    },
+    {
+      "name": "no_features",
+      "description": "Without engineered lag/rolling features (raw normalised values only)",
+      "removed": "feature engineering",
+      "val_mae": 2.2469,
+      "test_mae_mean": 3.8643,
+      "test_mae_ci95": [
+        3.4904,
+        4.2796
+      ],
+      "skill_mean": 0.1836,
+      "beats_persistence_vms": 30,
+      "worse_than_full_vms": 13,
+      "n_vms": 31,
+      "best_epoch": 49,
+      "seconds": 222.2
+    },
+    {
+      "name": "single_vm",
+      "description": "Trained on VM 193 only instead of the multi-VM pool",
+      "removed": "multi-VM training",
+      "val_mae": 3.1041,
+      "test_mae_mean": 4.9483,
+      "test_mae_ci95": [
+        4.4184,
+        5.5195
+      ],
+      "skill_mean": -0.0323,
+      "beats_persistence_vms": 0,
+      "worse_than_full_vms": 30,
+      "n_vms": 31,
+      "best_epoch": 39,
+      "seconds": 9.5
+    }
+  ]
+}

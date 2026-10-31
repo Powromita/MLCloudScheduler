@@ -1,3 +1,128 @@
 from django.test import TestCase
+from rest_framework.test import APIClient
+from rest_framework import status
+from .models import SchedulerRun, SchedulerAction
+from .services import run_reactive, run_predictive, run_comparison
 
-# Create your tests here.
+
+class SchedulerModelTests(TestCase):
+    def test_scheduler_run_creation(self):
+        run = SchedulerRun.objects.create(
+            scheduler_type="reactive",
+            pattern="bitbrains_trace",
+            steps=50,
+            seed=42,
+            overload_events=5,
+            avg_cpu=60.0,
+        )
+        self.assertEqual(run.scheduler_type, "reactive")
+        self.assertIn("reactive", str(run))
+
+    def test_scheduler_action_creation(self):
+        run = SchedulerRun.objects.create(scheduler_type="predictive", steps=50)
+        action = SchedulerAction.objects.create(
+            run=run,
+            time_step=0,
+            workload=45.0,
+            capacity=5,
+            cpu_usage=55.0,
+            action="hold",
+            trigger_resource="none",
+        )
+        self.assertEqual(action.run, run)
+        self.assertEqual(action.action, "hold")
+
+
+class SchedulerServiceTests(TestCase):
+    def test_run_reactive_service(self):
+        run = run_reactive(pattern="bitbrains_trace", steps=50, seed=42)
+        self.assertEqual(run.scheduler_type, "reactive")
+        self.assertEqual(run.steps, 50)
+        self.assertEqual(run.actions.count(), 50)
+
+    def test_run_predictive_service(self):
+        run = run_predictive(pattern="bitbrains_trace", steps=50, seed=42)
+        self.assertEqual(run.scheduler_type, "predictive")
+        self.assertEqual(run.steps, 50)
+        self.assertEqual(run.actions.count(), 50)
+
+    def test_run_comparison_service(self):
+        result = run_comparison(pattern="bitbrains_trace", steps=50, seed=42)
+        self.assertIn("reactive_id", result)
+        self.assertIn("predictive_id", result)
+        self.assertTrue(SchedulerRun.objects.filter(pk=result["reactive_id"]).exists())
+        self.assertTrue(SchedulerRun.objects.filter(pk=result["predictive_id"]).exists())
+
+
+class SchedulerAPITests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_reactive_endpoint(self):
+        payload = {"pattern": "bitbrains_trace", "steps": 50, "seed": 42}
+        response = self.client.post("/api/scheduler/reactive/", payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["scheduler_type"], "reactive")
+
+    def test_predictive_endpoint(self):
+        payload = {"pattern": "bitbrains_trace", "steps": 50, "seed": 42}
+        response = self.client.post("/api/scheduler/predictive/", payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["scheduler_type"], "predictive")
+
+    def test_compare_endpoint(self):
+        payload = {"pattern": "bitbrains_trace", "steps": 50, "seed": 42}
+        response = self.client.post("/api/scheduler/compare/", payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIn("reactive", response.data)
+        self.assertIn("predictive", response.data)
+
+    def test_runs_list_and_detail_endpoint(self):
+        run = run_reactive(pattern="bitbrains_trace", steps=50, seed=42)
+
+        list_resp = self.client.get("/api/scheduler/runs/")
+        self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
+        self.assertGreaterEqual(len(list_resp.data), 1)
+
+        detail_resp = self.client.get(f"/api/scheduler/runs/{run.pk}/")
+        self.assertEqual(detail_resp.status_code, status.HTTP_200_OK)
+        self.assertIn("actions", detail_resp.data)
+        self.assertEqual(len(detail_resp.data["actions"]), 50)
+
+
+class SchedulerResearchTests(TestCase):
+    """Behaviour added with the leak-free evaluation."""
+
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_run_records_unmet_demand_and_settings(self):
+        run = run_predictive(pattern="bitbrains_trace", steps=60, seed=0, target_util=0.6,
+                             model_type="persistence", use_margin=True)
+        self.assertEqual(run.target_util, 0.6)
+        self.assertEqual(run.forecast_model, "persistence")
+        self.assertTrue(run.use_margin)
+        self.assertGreaterEqual(run.sla_violation_rate, 0.0)
+        self.assertLessEqual(run.sla_violation_rate, 100.0)
+
+    def test_predictive_with_persistence_matches_reactive(self):
+        # Sanity check: forecasting "no change" without a margin is the reactive rule.
+        r = run_reactive(pattern="bitbrains_trace", steps=80, seed=10)
+        p = run_predictive(pattern="bitbrains_trace", steps=80, seed=10,
+                           model_type="persistence", use_margin=False)
+        self.assertEqual(r.avg_capacity, p.avg_capacity)
+        self.assertEqual(r.sla_violations, p.sla_violations)
+
+    def test_compare_endpoint_with_oracle(self):
+        payload = {"steps": 60, "seed": 0, "include_oracle": True, "model_type": "persistence"}
+        response = self.client.post("/api/scheduler/compare/", payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIn("oracle", response.data)
+        self.assertEqual(response.data["oracle"]["scheduler_type"], "oracle")
+        # The oracle knows the future, so it never has more unmet demand than reactive.
+        self.assertLessEqual(response.data["oracle"]["sla_violations"],
+                             response.data["reactive"]["sla_violations"])
+
+    def test_invalid_target_rejected(self):
+        response = self.client.post("/api/scheduler/reactive/", {"target_util": 1.5}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

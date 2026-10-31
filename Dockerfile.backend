@@ -1,27 +1,28 @@
-# ── Dockerfile.backend — Django API server ───────────────────────────────────
+# ── Dockerfile.backend — Django API + model training ─────────────────────────
 FROM python:3.12-slim-bookworm
 
 WORKDIR /app
 
-# Install build tools for compiled packages
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
+RUN apt-get update && apt-get install -y --no-install-recommends gcc \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
-COPY backend/requirements.txt requirements.txt
-RUN pip install --upgrade pip && \
+# CPU-only PyTorch first (small download), then the pinned requirements.
+COPY requirements.txt requirements.txt
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu && \
     pip install --no-cache-dir -r requirements.txt
 
-# Copy project source
-COPY model/ /app/model/
-COPY backend/ /app/backend/
+# Project source, data, trained models and experiment results
+COPY model/    /app/model/
+COPY data/     /app/data/
+COPY datasets/ /app/datasets/
+COPY models/   /app/models/
+COPY outputs/  /app/outputs/
+COPY scripts/  /app/scripts/
+COPY backend/  /app/backend/
 
 WORKDIR /app/backend
-
-# Matplotlib non-interactive backend
 ENV MPLBACKEND=Agg
 ENV PYTHONPATH=/app
 
-# Run migrations then start Django
-CMD ["sh", "-c", "python manage.py migrate --run-syncdb && python manage.py runserver 0.0.0.0:8000"]
+CMD ["sh", "-c", "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]

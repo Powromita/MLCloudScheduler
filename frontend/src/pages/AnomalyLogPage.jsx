@@ -1,4 +1,4 @@
-// src/pages/AnomalyLogPage.jsx — Phase 2: Anomaly detection log
+// src/pages/AnomalyLogPage.jsx — anomaly detection log
 import { useEffect, useState } from 'react';
 import { anomalyAPI } from '../services/api';
 
@@ -22,7 +22,9 @@ export default function AnomalyLogPage() {
       <div className="page-header">
         <div className="page-title">Anomaly Detection Log</div>
         <div className="page-subtitle">
-          Phase 2 — Rolling Z-Score + Isolation Forest anomaly detection across CPU, memory, and network I/O.
+          Rolling z-score + Isolation Forest on CPU, memory, network and disk demand, logged during predictive
+          scheduler runs. The detector is fitted on the training segment; in the experiments, lowering the target
+          on flagged steps is reported as an ablation (Results page).
         </div>
       </div>
 
@@ -90,7 +92,7 @@ export default function AnomalyLogPage() {
                               color:'var(--text-muted)', marginBottom:4 }}>Strategy 2</div>
                 <div style={{ fontWeight:700, fontSize:13, marginBottom:6 }}>Isolation Forest</div>
                 <div style={{ fontSize:12, color:'var(--text-secondary)', lineHeight:1.7 }}>
-                  Unsupervised ensemble trained on the 3-D feature space (CPU, memory, network).
+                  Unsupervised ensemble trained on the 4-D feature space (CPU, memory, network, disk).
                   Contamination factor: 5%. 200 estimators. Detects structural
                   anomalies across correlated resource dimensions.
                 </div>

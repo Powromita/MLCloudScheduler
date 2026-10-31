@@ -28,41 +28,28 @@ class MetricSummaryView(APIView):
     def get(self, request):
         from django.db.models import Avg, Sum, Count
 
-        stats = SchedulerRun.objects.aggregate(
-            total_runs    = Count("id"),
-            avg_overload  = Avg("overload_rate"),
-            avg_cpu       = Avg("avg_cpu"),
-            avg_memory    = Avg("avg_memory"),
-            avg_network   = Avg("avg_network"),
-            avg_capacity  = Avg("avg_capacity"),
-            total_cost    = Sum("total_cost"),
-            scale_up_count   = Sum("scale_up_count"),
-            scale_down_count = Sum("scale_down_count"),
-            overload_cpu_count     = Sum("overload_cpu_count"),
-            overload_memory_count  = Sum("overload_memory_count"),
-            overload_network_count = Sum("overload_network_count"),
-        )
+        def agg(qs):
+            return qs.aggregate(
+                total_runs=Count("id"),
+                avg_overload=Avg("overload_rate"),
+                avg_sla_violation=Avg("sla_violation_rate"),
+                avg_cpu=Avg("avg_cpu"),
+                avg_memory=Avg("avg_memory"),
+                avg_network=Avg("avg_network"),
+                avg_disk=Avg("avg_disk"),
+                avg_capacity=Avg("avg_capacity"),
+                total_cost=Sum("total_cost"),
+                scale_up_count=Sum("scale_up_count"),
+                scale_down_count=Sum("scale_down_count"),
+                overload_cpu_count=Sum("overload_cpu_count"),
+                overload_memory_count=Sum("overload_memory_count"),
+                overload_network_count=Sum("overload_network_count"),
+                overload_disk_count=Sum("overload_disk_count"),
+            )
 
-        reactive_stats = SchedulerRun.objects.filter(scheduler_type="reactive").aggregate(
-            avg_overload = Avg("overload_rate"),
-            avg_cpu      = Avg("avg_cpu"),
-            avg_memory   = Avg("avg_memory"),
-            avg_network  = Avg("avg_network"),
-            avg_capacity = Avg("avg_capacity"),
-            total_runs   = Count("id"),
-            scale_up_count   = Sum("scale_up_count"),
-            scale_down_count = Sum("scale_down_count"),
-        )
-        predictive_stats = SchedulerRun.objects.filter(scheduler_type="predictive").aggregate(
-            avg_overload = Avg("overload_rate"),
-            avg_cpu      = Avg("avg_cpu"),
-            avg_memory   = Avg("avg_memory"),
-            avg_network  = Avg("avg_network"),
-            avg_capacity = Avg("avg_capacity"),
-            total_runs   = Count("id"),
-            scale_up_count   = Sum("scale_up_count"),
-            scale_down_count = Sum("scale_down_count"),
-        )
+        stats = agg(SchedulerRun.objects.all())
+        reactive_stats = agg(SchedulerRun.objects.filter(scheduler_type="reactive"))
+        predictive_stats = agg(SchedulerRun.objects.filter(scheduler_type="predictive"))
 
         return Response({
             "overall":    stats,

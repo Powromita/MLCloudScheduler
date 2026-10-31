@@ -1,0 +1,3 @@
+{"chosen": "default", "baseline_val_mae": 2.4503,
+ "note": "Hyperparameter search (hidden 128, lr 5e-4) was stopped before finishing to meet the Phase 3 deadline; default settings kept (hidden 64, lr 1e-3, patience 8).",
+ "candidates": []}

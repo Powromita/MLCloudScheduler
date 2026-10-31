@@ -1,139 +1,165 @@
 # ML-Based Adaptive Cloud Resource Scheduling
 
-This repository implements a multi-resource (CPU, Memory, Network I/O) forecasting
-and scheduling research project with a full-stack dashboard (React + Django),
-model training and inference (PyTorch, statsmodels, scikit-learn), and data
-processing utilities for real-world cluster traces (Google + Alibaba).
+[![tests](https://github.com/Floyd-Pinto/MLCloudScheduler/actions/workflows/tests.yml/badge.svg)](https://github.com/Floyd-Pinto/MLCloudScheduler/actions/workflows/tests.yml)
 
-This README has been updated to reflect the current repository state (May 2026):
+Final-year major project (B.Tech CSE, Sardar Patel Institute of Technology, 2026–27).
 
-- Canonical real-trace data and synthetic predictive/reactive CSVs live under `model/data/`.
-- Top-level `data/` CSVs (duplicates) were removed — please use `model/data/`.
-- `install_nvm.sh` is included for convenience; the project Makefile expects `nvm`.
+**Research question:** can short-term forecasts of resource demand make an
+autoscaler provision capacity *before* load arrives, and so leave less demand
+unmet than a reactive autoscaler at the same cost?
 
-Overview and quick commands are below.
+* **Proposed model:** a CNN-BiLSTM with per-window normalisation (RevIN),
+  P50/P90 quantile heads and attention. It is trained on 101 Bitbrains
+  GWA-T-12 VMs and tested on the held-out data of 31 VMs, 30 of which it
+  never saw.
+* **Compared against:** naive baselines (persistence, moving average), NLinear,
+  GBR and ARIMA. An adaptive CNN-BiLSTM + GBR ensemble is included as an
+  experiment.
+* **Scheduling:** reactive, predictive and perfect-forecast (oracle)
+  autoscalers in a simulator.
 
----
-
-## Quick Start (Docker — recommended)
-
-Build and run all services (trainer → backend → frontend):
-
-```bash
-git clone <repo-url>
-cd ml-cloud-scheduler
-docker compose up --build
-```
-
-Services:
-- Backend API: http://localhost:8000/
-- Frontend (Docker): http://localhost:3000/  (note: local dev uses Vite on 5173)
-
-The trainer container runs `model/train_all.py` once and writes artifacts to
-`model/saved_models/` which are mounted into the backend.
+Django REST backend · React dashboard · Python 3.12+ · PyTorch (CUDA optional) · scikit-learn · statsmodels
 
 ---
 
-## Developer Setup (local, non-docker)
+## Results (test period of 31 VMs; 95% CIs; Holm-corrected paired Wilcoxon tests)
 
-Prereqs: Python 3.10+, git, (optional) `nvm`/Node.js for frontend development.
+| Model | Role | MAE (pp) | Skill vs persistence | Beats persistence | p |
+|---|---|---|---|---|---|
+| Persistence | naive | 4.80 | — | — | — |
+| NLinear | linear baseline | 4.87 | −3.5% | 10/31 | 0.43 |
+| ARIMA | statistical baseline | 4.99 | −6.9% | 20/31 | 0.69 |
+| GBR | ML baseline | 3.76 | +20.7% | 31/31 | < 0.001 |
+| **CNN-BiLSTM** | **proposed** | **3.78** | **+20.3%** | **30/31** | **< 0.001** |
+| Adaptive ensemble | experimental | 3.70 | +21.9% | 31/31 | < 0.001 |
 
-To install and run locally:
+* **Generalises:** the CNN-BiLSTM beats persistence on 30 of 31 VMs, including
+  30 it never trained on.
+* **Calibrated uncertainty:** 90.2% of actual values fall below its P90
+  forecast (target 90%).
+* **Fast:** one forecast takes 3 ms, 27× faster than GBR (86 ms). Training
+  takes 7 minutes on a laptop GPU.
+* **Tied with GBR:** 0.5% apart on MAE (better on 15/31 VMs, p = 0.41), lower
+  RMSE and the best CPU R² of the single models; better than NLinear and
+  ARIMA on all 31 VMs.
+* **Ablation:** per-window normalisation (+6% error without it) and multi-VM
+  training (worse than persistence on every VM without it) are what make it
+  work.
+* **Round 2:** doubling the training pool (51 → 101 VMs) lowered validation
+  MAE 2.249 → 2.192; tuning confirmed the default hyperparameters.
+* **Scheduling:** forecasts alone under-provision for sudden spikes. With an
+  adaptive safety margin, the CNN-BiLSTM leaves less demand unmet than
+  reactive (2.63% vs 3.16% of steps), but at more capacity. A reactive
+  scheduler with the same margin does as well, and a perfect forecast would
+  nearly eliminate unmet demand. Planning on the calibrated P90 output is the
+  next step.
+
+Full write-up: **[docs/PHASE_3_REVIEW.md](docs/PHASE_3_REVIEW.md)**. Paper
+tables and figures are in `outputs/paper/`.
+
+![Cost vs unmet demand](outputs/experiments/fig_pareto.png)
+
+---
+
+## Method in one paragraph
+
+Each VM's trace is split in time order: 70% train, 10% validation (early
+stopping, ensemble weights, every design choice) and 20% test (every reported
+number). The learned models train on the training segments of 101 VMs and are
+tested on 31 others' test segments. Every scheduler shares one sizing rule,
+a 30-minute scale-down stabilisation and a VM start-up delay (5 or 15 min);
+only the demand they plan for differs. Each VM is one statistical sample.
+Details and limitations: [docs/methodology.md](docs/methodology.md).
+
+---
+
+## Quick start
 
 ```bash
-# Create venv and install Python deps + frontend packages
-make install
-
-# Download real trace datasets (saved under model/data/)
-make download-data
-
-# Run DB migrations
+make install        # Python venv + pinned requirements + frontend packages
+make install-gpu    # optional: CUDA PyTorch for NVIDIA GPUs
 make migrate
-
-# Start backend only
-make backend
-
-# Start frontend in dev mode (requires Node via nvm)
-make frontend
-
-# Or start both for local dev
-make dev
+make dev            # API http://localhost:8000 · dashboard http://localhost:5173
 ```
 
-Notes on Node/npm and `nvm`:
-- The Makefile uses a `NODE` prefix that sources `$$HOME/.nvm/nvm.sh` before `npm`.
-- If you don't have `nvm`, you can install it using the provided `install_nvm.sh` or
-    via the upstream installer:
+Trained models, processed traces and results are in the repo, so the
+dashboard works straight away. To regenerate everything:
 
 ```bash
-# Option A (recommended): install nvm upstream
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
-nvm install --lts
-nvm use --lts
-
-# Option B: run the included helper (this clones nvm into $HOME/.nvm)
-./install_nvm.sh
+make reproduce      # data → train → experiments → ablation → paper
 ```
 
-After installing Node, run `make frontend` to start the Vite dev server (port 5173).
+Or step by step:
 
----
+| Target | Output | Time (laptop, RTX 3050) |
+|---|---|---|
+| `make data` | VM 193 + 100 training VMs + 30 evaluation VMs | ~2 min + one 134 MB download |
+| `make train` | `models/` + `training_summary.json` | ~20 min |
+| `make experiments` | `outputs/experiments/` | ~10 min |
+| `make ablation` | `outputs/experiments/ablation.json` | ~10 min |
+| `make paper` | `outputs/paper/` (LaTeX tables, PDF figures) | ~1 min |
 
-## Where data lives
+Tests: `make test` runs the research-core (101), backend (70) and frontend
+(37) suites. GitHub Actions runs them, plus lint and a production build, on
+every push.
 
-- Canonical dataset and trace loaders: `model/data/`.
-    - `model/data/google_trace_sample.npy` and `model/data/google_trace_sample.csv`
-    - `model/data/alibaba_trace_sample.npy` and `model/data/alibaba_trace_sample.csv`
-    - Pattern CSVs (predictive/reactive) are under `model/data/` (used for experiments).
-- Use `make download-data` to refresh or generate these files; the loaders will
-    attempt to download the real traces and fallback to synthetic data if needed.
+## Dashboard
 
-Note: the previous top-level `data/` CSV copies were removed to avoid duplication.
+| Section | Pages |
+|---|---|
+| Research | Overview · Methodology · CNN-BiLSTM (architecture, training curve, ablation, explain a forecast) · Results · Report (printable) |
+| Data & Models | Dataset · Model Training (background jobs) · Model Comparison (forecast vs actual + P90 band) |
+| Experiments | Scheduler Lab (reactive vs predictive vs oracle) |
+| Logs | Metrics · Run Logs · Anomaly Log |
 
----
+## Repository
 
-## Project layout (condensed)
+```text
+model/        research core: split, models, metrics, schedulers, simulator, experiments
+data/         Bitbrains loader              datasets/   processed traces
+models/       trained artifacts             outputs/    experiments/ + paper/
+scripts/      experiments, ablation, benchmark, paper export
+backend/      Django REST API (7 apps)      frontend/   React dashboard
+tests/        research-core tests           docs/       documentation
+archive/      superseded code, docs and results (kept for reference)
+```
 
-- `model/` — ML pipeline, trainers, `model/data/`, `model/saved_models/`
-    - `model/data/` — processed real traces and experiment CSVs (canonical)
-    - `model/saved_models/` — trained model binaries
-- `backend/` — Django REST API and apps (`simulation`, `scheduler`, `ml_model`, `metrics`, `evaluation`, `anomaly`)
-- `frontend/` — React + Vite dashboard (src under `frontend/src/`)
-- `outputs/` — generated PNGs (git-ignored except `.gitkeep`)
-- `docs/` — project documentation (API, architecture, setup, models)
+## Documentation
 
----
+* [Phase 3 review](docs/PHASE_3_REVIEW.md): results, claims, what to show.
+* [Methodology](docs/methodology.md)
+* [Models](docs/models.md)
+* [Scheduling](docs/scheduling.md)
+* [Data](docs/data.md)
+* [Setup](docs/setup.md)
+* [Architecture](docs/architecture.md)
+* [API](docs/api.md)
+* [Frontend](docs/frontend.md)
+* [Report assets](docs/REPORT_ASSETS.md)
+* [Phase 4 plan](docs/PHASE_4_PLAN.md)
+* [Changelog](docs/CHANGELOG.md)
 
-## Makefile targets (most useful)
+## Project status
 
-- `make install` — create Python venv and install Python + Node deps (uses nvm)
-- `make download-data` — download/prepare Google and Alibaba traces
-- `make train` — train all models locally (`model/train_all.py`)
-- `make migrate` — run Django migrations
-- `make dev` — run backend (`:8000`) and frontend dev server (`:5173`) locally
-- `make docker-up` / `make docker-down` — manage Docker composition
+| Phase | Dates | Scope | Status |
+|---|---|---|---|
+| 1 | Feb–Apr 2026 | CPU-only LSTM / ARIMA, reactive vs predictive simulator | done |
+| 2 | Apr–May 2026 | Multi-resource models, anomaly detection, Django + React, Docker | done |
+| 3 | May–Oct 2026 | Leak-free evaluation on Bitbrains, CNN-BiLSTM improvements, ablation, statistics, dashboard | done |
+| 4 | Nov 2026 | CNN-BiLSTM forecaster driving Kubernetes autoscaling ([plan](docs/PHASE_4_PLAN.md)) | planned |
 
----
+## Team
 
-## API (short list)
+Floyd Pinto · Adveat Sankhe · Powromita Ughade — guided by Prof. Anand Godbole,
+Department of Computer Science and Engineering, Sardar Patel Institute of
+Technology, Mumbai.
 
-- `POST /api/simulation/generate/` — generate and persist a workload run
-- `GET  /api/simulation/runs/` — list workload runs
-- `POST /api/ml/train/` — train a model or all models
-- `GET  /api/ml/status/` — model readiness + metrics
-- `POST /api/ml/compare-models/` — run live comparison across models
-- `POST /api/scheduler/compare/` — run reactive vs predictive scheduler comparison
+## License
 
-See `docs/API.md` for full request/response examples.
+Code: [MIT](LICENSE). The Bitbrains GWA-T-12 traces are provided by the
+Grid Workloads Archive (TU Delft) under their own terms; cite them as below.
 
----
+## Dataset citation
 
-## Housekeeping & cleanup performed
-
-- Removed duplicated report PDFs and generated PNGs from `outputs/`.
-- Removed duplicate CSVs from the repository root `data/` and consolidated canonical copies under `model/data/`.
-- Suppressed excessive ARIMA convergence warnings and added a safer ARIMA fit helper in `model/arima_model.py`.
-
-If you'd like, I can:
-- Merge and simplify overlapping docs in `docs/` (e.g., combine INTERNAL_DOCs into a single evolution note).
-- Add a small `data/README.md` in `model/data/` documenting the CSV file naming and how to regenerate them.
+S. Shen, V. van Beek, A. Iosup. *Statistical Characterization of
+Business-Critical Workloads Hosted in Cloud Datacenters.* IEEE/ACM CCGrid 2015.

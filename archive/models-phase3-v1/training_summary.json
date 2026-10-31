@@ -1,0 +1,424 @@
+{
+  "persistence": {
+    "n_windows": 996,
+    "cpu_mae": 3.9367,
+    "cpu_rmse": 12.9015,
+    "cpu_r2": 0.7457,
+    "memory_mae": 5.055,
+    "memory_rmse": 10.9866,
+    "memory_r2": 0.1164,
+    "network_mae": 5.5715,
+    "network_rmse": 17.3129,
+    "network_r2": -0.3135,
+    "disk_mae": 3.8513,
+    "disk_rmse": 14.5604,
+    "disk_r2": -0.3756,
+    "mae": 4.6036,
+    "rmse": 13.9403,
+    "r2": 0.7457,
+    "accuracy": 0.8261,
+    "horizon_mae": [
+      3.678,
+      4.4736,
+      4.6362,
+      4.9373,
+      5.2931
+    ],
+    "skill": 0.0,
+    "val": {
+      "n_windows": 496,
+      "cpu_mae": 0.9361,
+      "cpu_rmse": 7.5343,
+      "cpu_r2": -0.2396,
+      "memory_mae": 1.0116,
+      "memory_rmse": 3.944,
+      "memory_r2": -0.2304,
+      "network_mae": 1.0345,
+      "network_rmse": 8.2823,
+      "network_r2": -0.4773,
+      "disk_mae": 3.2862,
+      "disk_rmse": 14.0659,
+      "disk_r2": -0.9289,
+      "mae": 1.5671,
+      "rmse": 8.4566,
+      "r2": -0.2396,
+      "accuracy": 0.9627,
+      "horizon_mae": [
+        1.3138,
+        1.3066,
+        1.5884,
+        1.7438,
+        1.8829
+      ],
+      "skill": 0.0
+    }
+  },
+  "moving_average": {
+    "n_windows": 996,
+    "cpu_mae": 4.7613,
+    "cpu_rmse": 13.3972,
+    "cpu_r2": 0.7258,
+    "memory_mae": 5.2333,
+    "memory_rmse": 11.0236,
+    "memory_r2": 0.1104,
+    "network_mae": 5.7227,
+    "network_rmse": 15.0621,
+    "network_r2": 0.0058,
+    "disk_mae": 3.9663,
+    "disk_rmse": 13.2011,
+    "disk_r2": -0.1308,
+    "mae": 4.9209,
+    "rmse": 13.171,
+    "r2": 0.7258,
+    "accuracy": 0.799,
+    "horizon_mae": [
+      4.2208,
+      4.6659,
+      4.9538,
+      5.2189,
+      5.5454
+    ],
+    "skill": -0.0689,
+    "val": {
+      "n_windows": 496,
+      "cpu_mae": 1.0161,
+      "cpu_rmse": 7.2218,
+      "cpu_r2": -0.1389,
+      "memory_mae": 1.0326,
+      "memory_rmse": 3.9366,
+      "memory_r2": -0.2258,
+      "network_mae": 1.1163,
+      "network_rmse": 7.5604,
+      "network_r2": -0.231,
+      "disk_mae": 3.1662,
+      "disk_rmse": 11.1863,
+      "disk_r2": -0.2199,
+      "mae": 1.5828,
+      "rmse": 7.4763,
+      "r2": -0.1389,
+      "accuracy": 0.9527,
+      "horizon_mae": [
+        1.2974,
+        1.4141,
+        1.6288,
+        1.7401,
+        1.8337
+      ],
+      "skill": -0.01
+    }
+  },
+  "gbr": {
+    "n_windows": 996,
+    "cpu_mae": 3.9367,
+    "cpu_rmse": 12.3793,
+    "cpu_r2": 0.7658,
+    "memory_mae": 4.0889,
+    "memory_rmse": 9.4638,
+    "memory_r2": 0.3444,
+    "network_mae": 4.3593,
+    "network_rmse": 14.8552,
+    "network_r2": 0.033,
+    "disk_mae": 2.5579,
+    "disk_rmse": 11.4882,
+    "disk_r2": 0.1436,
+    "mae": 3.7357,
+    "rmse": 12.0466,
+    "r2": 0.7658,
+    "accuracy": 0.863,
+    "horizon_mae": [
+      2.8946,
+      3.6752,
+      3.8274,
+      4.0637,
+      4.2176
+    ],
+    "skill": 0.1885,
+    "val": {
+      "n_windows": 496,
+      "cpu_mae": 0.929,
+      "cpu_rmse": 7.4373,
+      "cpu_r2": -0.2079,
+      "memory_mae": 0.8319,
+      "memory_rmse": 3.3274,
+      "memory_r2": 0.1243,
+      "network_mae": 0.7774,
+      "network_rmse": 6.8284,
+      "network_r2": -0.0042,
+      "disk_mae": 1.8013,
+      "disk_rmse": 10.3226,
+      "disk_r2": -0.0388,
+      "mae": 1.0849,
+      "rmse": 6.9789,
+      "r2": -0.2079,
+      "accuracy": 0.975,
+      "horizon_mae": [
+        0.949,
+        0.8597,
+        1.0894,
+        1.2256,
+        1.3008
+      ],
+      "skill": 0.3077
+    }
+  },
+  "lstm": {
+    "n_windows": 996,
+    "cpu_mae": 3.9312,
+    "cpu_rmse": 13.042,
+    "cpu_r2": 0.7401,
+    "memory_mae": 4.4899,
+    "memory_rmse": 10.2921,
+    "memory_r2": 0.2246,
+    "network_mae": 4.0886,
+    "network_rmse": 14.7699,
+    "network_r2": 0.044,
+    "disk_mae": 2.6573,
+    "disk_rmse": 11.7121,
+    "disk_r2": 0.1099,
+    "mae": 3.7917,
+    "rmse": 12.454,
+    "r2": 0.7401,
+    "accuracy": 0.8621,
+    "horizon_mae": [
+      3.1205,
+      3.7404,
+      3.8425,
+      4.0355,
+      4.2199
+    ],
+    "skill": 0.1764,
+    "val": {
+      "n_windows": 496,
+      "cpu_mae": 0.8618,
+      "cpu_rmse": 7.0813,
+      "cpu_r2": -0.095,
+      "memory_mae": 0.7822,
+      "memory_rmse": 3.1388,
+      "memory_r2": 0.2207,
+      "network_mae": 0.7337,
+      "network_rmse": 6.7563,
+      "network_r2": 0.0169,
+      "disk_mae": 1.8256,
+      "disk_rmse": 10.2372,
+      "disk_r2": -0.0217,
+      "mae": 1.0508,
+      "rmse": 6.8034,
+      "r2": -0.095,
+      "accuracy": 0.9745,
+      "horizon_mae": [
+        0.8886,
+        0.9089,
+        1.0545,
+        1.144,
+        1.2582
+      ],
+      "skill": 0.3295
+    },
+    "training": {
+      "train_windows": 3451,
+      "val_windows": 496,
+      "best_epoch": 65,
+      "best_val_loss": 0.08440561592578888
+    }
+  },
+  "arima": {
+    "n_windows": 996,
+    "cpu_mae": 3.9348,
+    "cpu_rmse": 12.4098,
+    "cpu_r2": 0.7647,
+    "memory_mae": 4.6846,
+    "memory_rmse": 9.9647,
+    "memory_r2": 0.2731,
+    "network_mae": 5.4604,
+    "network_rmse": 13.9467,
+    "network_r2": 0.1476,
+    "disk_mae": 3.6661,
+    "disk_rmse": 11.829,
+    "disk_r2": 0.0921,
+    "mae": 4.4365,
+    "rmse": 12.0375,
+    "r2": 0.7647,
+    "accuracy": 0.8292,
+    "horizon_mae": [
+      3.6756,
+      4.3216,
+      4.474,
+      4.7325,
+      4.9788
+    ],
+    "skill": 0.0363,
+    "val": {
+      "n_windows": 496,
+      "cpu_mae": 0.9784,
+      "cpu_rmse": 7.3771,
+      "cpu_r2": -0.1884,
+      "memory_mae": 2.2097,
+      "memory_rmse": 4.0315,
+      "memory_r2": -0.2856,
+      "network_mae": 1.6721,
+      "network_rmse": 6.8656,
+      "network_r2": -0.0151,
+      "disk_mae": 2.9001,
+      "disk_rmse": 10.3709,
+      "disk_r2": -0.0486,
+      "mae": 1.9401,
+      "rmse": 7.1613,
+      "r2": -0.1884,
+      "accuracy": 0.9622,
+      "horizon_mae": [
+        1.3928,
+        1.6301,
+        2.0219,
+        2.2207,
+        2.435
+      ],
+      "skill": -0.238
+    },
+    "training": {
+      "cpu": {
+        "order": [
+          3,
+          1,
+          1
+        ],
+        "aic": 9772.81
+      },
+      "memory": {
+        "order": [
+          3,
+          0,
+          2
+        ],
+        "aic": 8631.77
+      },
+      "network": {
+        "order": [
+          1,
+          0,
+          2
+        ],
+        "aic": 10712.99
+      },
+      "disk": {
+        "order": [
+          1,
+          1,
+          2
+        ],
+        "aic": 11791.39
+      }
+    }
+  },
+  "combined": {
+    "n_windows": 996,
+    "cpu_mae": 3.8994,
+    "cpu_rmse": 12.5469,
+    "cpu_r2": 0.7595,
+    "memory_mae": 4.3676,
+    "memory_rmse": 9.7024,
+    "memory_r2": 0.3109,
+    "network_mae": 4.6936,
+    "network_rmse": 14.0639,
+    "network_r2": 0.1332,
+    "disk_mae": 3.0304,
+    "disk_rmse": 11.6038,
+    "disk_r2": 0.1263,
+    "mae": 3.9978,
+    "rmse": 11.9793,
+    "r2": 0.7595,
+    "accuracy": 0.8542,
+    "horizon_mae": [
+      3.3091,
+      3.9117,
+      4.0407,
+      4.2616,
+      4.4657
+    ],
+    "skill": 0.1316,
+    "val": {
+      "n_windows": 496,
+      "cpu_mae": 0.9165,
+      "cpu_rmse": 7.1961,
+      "cpu_r2": -0.1308,
+      "memory_mae": 1.1721,
+      "memory_rmse": 3.2501,
+      "memory_r2": 0.1645,
+      "network_mae": 1.1846,
+      "network_rmse": 6.685,
+      "network_r2": 0.0376,
+      "disk_mae": 2.2786,
+      "disk_rmse": 10.2083,
+      "disk_r2": -0.016,
+      "mae": 1.388,
+      "rmse": 6.8349,
+      "r2": -0.1308,
+      "accuracy": 0.9682,
+      "horizon_mae": [
+        1.0737,
+        1.1644,
+        1.4159,
+        1.5664,
+        1.7193
+      ],
+      "skill": 0.1143
+    },
+    "training": {
+      "cpu": {
+        "val_rmse_lstm": 7.0813,
+        "val_rmse_arima": 7.3771,
+        "w_lstm": 0.5102
+      },
+      "memory": {
+        "val_rmse_lstm": 3.1388,
+        "val_rmse_arima": 4.0315,
+        "w_lstm": 0.5622
+      },
+      "network": {
+        "val_rmse_lstm": 6.7563,
+        "val_rmse_arima": 6.8656,
+        "w_lstm": 0.504
+      },
+      "disk": {
+        "val_rmse_lstm": 10.2372,
+        "val_rmse_arima": 10.3709,
+        "w_lstm": 0.5032
+      }
+    }
+  },
+  "anomaly": {
+    "n_training_samples": 3500,
+    "n_anomalies_detected": 175,
+    "anomaly_rate": 5.0
+  },
+  "meta": {
+    "dataset": "Bitbrains GWA-T-12 fastStorage, VM 193",
+    "n_steps": 5000,
+    "split": {
+      "train": [
+        0,
+        3500
+      ],
+      "val": [
+        3500,
+        4000
+      ],
+      "test": [
+        4000,
+        5000
+      ]
+    },
+    "context_size": 64,
+    "forecast_horizon": 5,
+    "step_minutes": 5,
+    "metrics_segment": "test",
+    "selected_model": "gbr",
+    "selection_rule": "lowest mean validation MAE across 31 VMs",
+    "selection_val_mae": {
+      "gbr": 2.8316,
+      "lstm": 4.795,
+      "arima": 3.6199,
+      "combined": 4.0023
+    },
+    "elapsed_seconds": 146.5
+  }
+}

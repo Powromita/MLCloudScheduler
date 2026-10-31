@@ -1,0 +1,39 @@
+{
+  "model_type": "adaptive_ensemble",
+  "components": [
+    "lstm",
+    "gbr"
+  ],
+  "power": 16.0,
+  "recent": 19,
+  "prior_w_lstm": {
+    "cpu": 0.537198,
+    "memory": 0.52436,
+    "network": 0.512216,
+    "disk": 0.500196
+  },
+  "training": {
+    "components": [
+      "lstm",
+      "gbr"
+    ],
+    "weighting": "per-horizon, per-resource; w_lstm = 1/(1+(e_lstm/e_gbr)^power) from errors over the last `recent` origins; prior = inverse val MAE",
+    "recent": 19,
+    "power": 16.0,
+    "val_mae_by_power": {
+      "2.0": 2.1368,
+      "4.0": 2.1249,
+      "8.0": 2.1157,
+      "16.0": 2.1123
+    },
+    "prior_w_lstm": {
+      "cpu": 0.5372,
+      "memory": 0.5244,
+      "network": 0.5122,
+      "disk": 0.5002
+    },
+    "val_mae_lstm": 2.1329,
+    "val_mae_gbr": 2.2605,
+    "val_series": 101
+  }
+}

@@ -3,6 +3,7 @@ Django settings for ML Cloud Scheduler backend.
 """
 
 import os
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -32,6 +33,7 @@ INSTALLED_APPS = [
     "metrics",
     "evaluation",
     "anomaly",
+    "jobs",
 ]
 
 MIDDLEWARE = [
@@ -94,17 +96,28 @@ REST_FRAMEWORK = {
 }
 
 # CORS — allow React dev server
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:3000",
-]
+CORS_ALLOWED_ORIGINS = os.getenv(
+    "CORS_ALLOWED_ORIGINS",
+    "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000",
+).split(",")
 CORS_ALLOW_ALL_ORIGINS = DEBUG  # permissive in dev; lock down in prod
 
-# Path to the model/ directory (used by services)
-MODEL_DIR = str(Path(__file__).resolve().parent.parent.parent / "model")
+# Path to the trained model artifacts directory (used by services)
+MODEL_DIR = str(Path(__file__).resolve().parent.parent.parent / "models")
 
 import sys
 if MODEL_DIR not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+
+# Background jobs (training, multi-VM validation). Tests run them inline.
+JOBS_SYNC = os.getenv("JOBS_SYNC") == "1" or (len(sys.argv) > 1 and sys.argv[1] == "test")
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "root": {"handlers": ["console"], "level": os.getenv("LOG_LEVEL", "INFO")},
+    "loggers": {"django.server": {"level": "WARNING"}},
+}

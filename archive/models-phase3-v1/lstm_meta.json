@@ -1,0 +1,17 @@
+{
+  "architecture": "CNN+BiLSTM+Attention",
+  "target": "change from last value",
+  "hidden_size": 64,
+  "window_size": 40,
+  "n_features": 4,
+  "forecast_horizon": 5,
+  "n_lag": 5,
+  "roll_win": 5,
+  "n_eng_features": 32,
+  "training": {
+    "train_windows": 3451,
+    "val_windows": 496,
+    "best_epoch": 65,
+    "best_val_loss": 0.08440561592578888
+  }
+}

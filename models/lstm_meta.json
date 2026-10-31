@@ -1,0 +1,220 @@
+{
+  "architecture": "CNN-BiLSTM + temporal attention",
+  "target": "change from last value, per-window normalised",
+  "hidden_size": 64,
+  "window_size": 40,
+  "n_features": 4,
+  "forecast_horizon": 5,
+  "n_lag": 5,
+  "roll_win": 5,
+  "window": 40,
+  "hidden": 64,
+  "revin": true,
+  "quantiles": [
+    0.5,
+    0.9
+  ],
+  "use_cnn": true,
+  "use_attention": true,
+  "use_features": true,
+  "n_seeds": 3,
+  "training": {
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.119076,
+        "val_loss": 0.083684
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.113289,
+        "val_loss": 0.079646
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.109158,
+        "val_loss": 0.078048
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.107263,
+        "val_loss": 0.077464
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.106574,
+        "val_loss": 0.077851
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.106059,
+        "val_loss": 0.077343
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.105606,
+        "val_loss": 0.077378
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.105581,
+        "val_loss": 0.077443
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.104915,
+        "val_loss": 0.077178
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.104628,
+        "val_loss": 0.076962
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.104332,
+        "val_loss": 0.077363
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.104099,
+        "val_loss": 0.076744
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.103645,
+        "val_loss": 0.076046
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.102591,
+        "val_loss": 0.074155
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.101393,
+        "val_loss": 0.074107
+      },
+      {
+        "epoch": 16,
+        "train_loss": 0.101289,
+        "val_loss": 0.074095
+      },
+      {
+        "epoch": 17,
+        "train_loss": 0.100942,
+        "val_loss": 0.073965
+      },
+      {
+        "epoch": 18,
+        "train_loss": 0.100642,
+        "val_loss": 0.073461
+      },
+      {
+        "epoch": 19,
+        "train_loss": 0.100315,
+        "val_loss": 0.073234
+      },
+      {
+        "epoch": 20,
+        "train_loss": 0.099976,
+        "val_loss": 0.07331
+      },
+      {
+        "epoch": 21,
+        "train_loss": 0.099853,
+        "val_loss": 0.073208
+      },
+      {
+        "epoch": 22,
+        "train_loss": 0.099825,
+        "val_loss": 0.073447
+      },
+      {
+        "epoch": 23,
+        "train_loss": 0.099603,
+        "val_loss": 0.072318
+      },
+      {
+        "epoch": 24,
+        "train_loss": 0.099363,
+        "val_loss": 0.073226
+      },
+      {
+        "epoch": 25,
+        "train_loss": 0.099409,
+        "val_loss": 0.073067
+      },
+      {
+        "epoch": 26,
+        "train_loss": 0.099078,
+        "val_loss": 0.07281
+      },
+      {
+        "epoch": 27,
+        "train_loss": 0.098917,
+        "val_loss": 0.072563
+      },
+      {
+        "epoch": 28,
+        "train_loss": 0.098133,
+        "val_loss": 0.072321
+      },
+      {
+        "epoch": 29,
+        "train_loss": 0.097938,
+        "val_loss": 0.072439
+      },
+      {
+        "epoch": 30,
+        "train_loss": 0.097809,
+        "val_loss": 0.072448
+      },
+      {
+        "epoch": 31,
+        "train_loss": 0.097692,
+        "val_loss": 0.072412
+      }
+    ],
+    "best_epoch": 23,
+    "best_val_loss": 0.072318,
+    "members": [
+      {
+        "seed": 42,
+        "best_epoch": 23,
+        "best_val_loss": 0.072318,
+        "epochs": 31
+      },
+      {
+        "seed": 43,
+        "best_epoch": 60,
+        "best_val_loss": 0.071024,
+        "epochs": 60
+      },
+      {
+        "seed": 44,
+        "best_epoch": 53,
+        "best_val_loss": 0.071985,
+        "epochs": 60
+      }
+    ],
+    "n_seeds": 3,
+    "train_windows": 120000,
+    "val_windows": 50096,
+    "train_vms": 101,
+    "seconds": 406.1,
+    "config": {
+      "window": 40,
+      "hidden": 64,
+      "revin": true,
+      "quantiles": [
+        0.5,
+        0.9
+      ],
+      "use_cnn": true,
+      "use_attention": true,
+      "use_features": true,
+      "n_seeds": 3
+    }
+  }
+}

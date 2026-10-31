@@ -1,0 +1,74 @@
+== Saturday 31 October 2026 02:47:46 PM IST experiments (scheduler model = CNN-BiLSTM)
+Running experiments on 31 VMs · models=['persistence', 'moving_average', 'nlinear', 'gbr', 'arima', 'lstm', 'combined'] · scheduler model=lstm (chosen on validation data)
+[Parallel(n_jobs=6)]: Using backend LokyBackend with 6 concurrent workers.
+[Parallel(n_jobs=6)]: Done   1 tasks      | elapsed:  1.8min
+[Parallel(n_jobs=6)]: Done   6 tasks      | elapsed:  1.9min
+[Parallel(n_jobs=6)]: Done  13 tasks      | elapsed:  5.1min
+[Parallel(n_jobs=6)]: Done  20 tasks      | elapsed:  6.9min
+[Parallel(n_jobs=6)]: Done  24 out of  31 | elapsed:  7.0min remaining:  2.0min
+[Parallel(n_jobs=6)]: Done  28 out of  31 | elapsed:  8.7min remaining:   55.6s
+[Parallel(n_jobs=6)]: Done  31 out of  31 | elapsed:  9.8min finished
+
+Forecasting (test period, mean over VMs)
+  persistence     MAE 4.801 [4.2822, 5.3687]  skill 0.0  beats persistence on 0/31  p_holm=None
+  moving_average  MAE 4.993 [4.478, 5.5275]  skill -0.0461  beats persistence on 7/31  p_holm=0.013309
+  nlinear         MAE 4.941 [4.4687, 5.4442]  skill -0.0443  beats persistence on 10/31  p_holm=0.138963
+  gbr             MAE 3.765 [3.3969, 4.163]  skill 0.2062  beats persistence on 30/31  p_holm=5e-06
+  arima           MAE 4.989 [4.4755, 5.5266]  skill -0.0686  beats persistence on 20/31  p_holm=0.691921
+  lstm            MAE 3.873 [3.501, 4.2786]  skill 0.1802  beats persistence on 30/31  p_holm=0.0
+  combined        MAE 3.741 [3.3764, 4.1365]  skill 0.2095  beats persistence on 30/31  p_holm=0.0
+
+Scheduling at target 70%, start-up delay 5 min
+  oracle                               unmet   0.01%  capacity   9.62  unmet@reactive-cost 0.0161
+  predictive:arima                     unmet   5.98%  capacity   7.82  unmet@reactive-cost 4.562
+  predictive:arima+margin              unmet   2.53%  capacity   9.93  unmet@reactive-cost 3.0395
+  predictive:combined                  unmet   4.77%  capacity   7.96  unmet@reactive-cost 4.0931
+  predictive:combined+margin           unmet   2.41%  capacity   9.86  unmet@reactive-cost 2.8692
+  predictive:gbr                       unmet   4.64%  capacity   7.99  unmet@reactive-cost 4.0555
+  predictive:gbr+margin                unmet   2.34%  capacity   9.91  unmet@reactive-cost 2.7888
+  predictive:lstm                      unmet   5.28%  capacity   7.93  unmet@reactive-cost 4.4886
+  predictive:lstm+margin               unmet   2.63%  capacity   9.91  unmet@reactive-cost 3.2384
+  predictive:moving_average            unmet   5.48%  capacity   7.96  unmet@reactive-cost 4.731
+  predictive:moving_average+margin     unmet   3.04%  capacity   9.98  unmet@reactive-cost 3.705
+  predictive:nlinear                   unmet   4.63%  capacity   8.11  unmet@reactive-cost 4.0222
+  predictive:nlinear+margin            unmet   2.49%  capacity  10.14  unmet@reactive-cost 3.1168
+  predictive:persistence               unmet   3.16%  capacity   9.01  unmet@reactive-cost 3.1581
+  predictive:persistence+margin        unmet   1.84%  capacity  10.81  unmet@reactive-cost 2.3127
+  reactive                             unmet   3.16%  capacity   9.01  unmet@reactive-cost None
+
+Scheduling at target 70%, start-up delay 15 min
+  oracle                               unmet   0.02%  capacity   8.83  unmet@reactive-cost 0.0252
+  predictive:arima                     unmet   9.04%  capacity   7.51  unmet@reactive-cost 6.3663
+  predictive:arima+margin              unmet   3.27%  capacity   9.66  unmet@reactive-cost 3.9327
+  predictive:combined                  unmet   5.94%  capacity   7.74  unmet@reactive-cost 5.2543
+  predictive:combined+margin           unmet   3.17%  capacity   9.62  unmet@reactive-cost 3.8252
+  predictive:gbr                       unmet   5.81%  capacity   7.75  unmet@reactive-cost 5.2176
+  predictive:gbr+margin                unmet   3.07%  capacity   9.66  unmet@reactive-cost 3.6442
+  predictive:lstm                      unmet   6.44%  capacity   7.74  unmet@reactive-cost 5.6728
+  predictive:lstm+margin               unmet   3.44%  capacity   9.69  unmet@reactive-cost 4.189
+  predictive:moving_average            unmet   6.43%  capacity   7.82  unmet@reactive-cost 5.7804
+  predictive:moving_average+margin     unmet   3.72%  capacity   9.80  unmet@reactive-cost 4.646
+  predictive:nlinear                   unmet   5.92%  capacity   7.82  unmet@reactive-cost 5.1953
+  predictive:nlinear+margin            unmet   3.28%  capacity   9.88  unmet@reactive-cost 4.3694
+  predictive:persistence               unmet   4.18%  capacity   8.61  unmet@reactive-cost 4.1839
+  predictive:persistence+margin        unmet   2.53%  capacity  10.34  unmet@reactive-cost 3.1637
+  reactive                             unmet   4.18%  capacity   8.61  unmet@reactive-cost None
+
+Paired Wilcoxon tests across VMs (Holm-corrected), default target
+  predictive:lstm vs reactive | delay=1 target=0.7 | sla_violation_rate                           diff   2.1194  p_holm 0.000187
+  predictive:lstm vs reactive | delay=1 target=0.7 | avg_capacity                                 diff  -1.0823  p_holm 0.0
+  predictive:lstm+margin vs reactive | delay=1 target=0.7 | sla_violation_rate                    diff  -0.5258  p_holm 1.0
+  predictive:lstm+margin vs reactive | delay=1 target=0.7 | avg_capacity                          diff   0.8987  p_holm 0.000994
+  predictive:lstm+margin vs predictive:persistence+margin | delay=1 target=0.7 | sla_violation_rate diff   0.7935  p_holm 0.000391
+  predictive:lstm+margin vs predictive:persistence+margin | delay=1 target=0.7 | avg_capacity     diff  -0.8945  p_holm 0.039754
+  predictive:lstm vs reactive | delay=3 target=0.7 | sla_violation_rate                           diff   2.2516  p_holm 6.3e-05
+  predictive:lstm vs reactive | delay=3 target=0.7 | avg_capacity                                 diff  -0.8745  p_holm 6.3e-05
+  predictive:lstm+margin vs reactive | delay=3 target=0.7 | sla_violation_rate                    diff  -0.7419  p_holm 1.0
+  predictive:lstm+margin vs reactive | delay=3 target=0.7 | avg_capacity                          diff   1.0835  p_holm 0.00018
+  predictive:lstm+margin vs predictive:persistence+margin | delay=3 target=0.7 | sla_violation_rate diff   0.9161  p_holm 0.00048
+  predictive:lstm+margin vs predictive:persistence+margin | delay=3 target=0.7 | avg_capacity     diff  -0.6471  p_holm 0.109567
+
+Wrote results to <repo>/outputs/experiments
+== Saturday 31 October 2026 02:57:38 PM IST paper export
+Wrote: fig_mae_by_horizon.pdf, fig_pareto.pdf, fig_skill_vs_load.pdf, fig_training_curve.pdf, reproducibility.json, table_ablation.tex, table_efficiency.tex, table_forecast.tex, table_per_resource.tex, table_scheduling.tex, table_tests.tex
+== Saturday 31 October 2026 02:57:39 PM IST DONE

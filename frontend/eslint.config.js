@@ -24,6 +24,8 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // Data-fetching effects intentionally update local state from async callbacks.
+      'react-hooks/set-state-in-effect': 'off',
     },
   },
 ])

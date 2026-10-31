@@ -1,0 +1,71 @@
+{
+ "chosen": "base",
+ "base_val_mae": 2.2242,
+ "candidates": [
+  {
+   "name": "base",
+   "config": {},
+   "val_mae": 2.2242,
+   "best_epoch": 58,
+   "seconds": 271,
+   "train_vms": 101
+  },
+  {
+   "name": "h128",
+   "config": {
+    "HIDDEN_SIZE": 128
+   },
+   "val_mae": 2.2464,
+   "best_epoch": 29,
+   "seconds": 219,
+   "train_vms": 101
+  },
+  {
+   "name": "h128_lr5e-4",
+   "config": {
+    "HIDDEN_SIZE": 128,
+    "LR": 0.0005,
+    "PATIENCE": 12,
+    "EPOCHS": 100
+   },
+   "val_mae": 2.23,
+   "best_epoch": 53,
+   "seconds": 375,
+   "train_vms": 101
+  },
+  {
+   "name": "h96_drop0.3",
+   "config": {
+    "HIDDEN_SIZE": 96,
+    "DROPOUT": 0.3
+   },
+   "val_mae": 2.2365,
+   "best_epoch": 53,
+   "seconds": 226,
+   "train_vms": 101
+  },
+  {
+   "name": "h64_drop0.1",
+   "config": {
+    "DROPOUT": 0.1
+   },
+   "val_mae": 2.2311,
+   "best_epoch": 57,
+   "seconds": 178,
+   "train_vms": 101
+  },
+  {
+   "name": "batch512",
+   "config": {
+    "BATCH_SIZE": 512,
+    "LR": 0.002
+   },
+   "val_mae": 2.2446,
+   "best_epoch": 50,
+   "seconds": 136,
+   "train_vms": 101
+  }
+ ],
+ "rule": "adopt the best configuration only if its mean validation MAE (31 VMs) is >1% below the default",
+ "chosen_val_mae": 2.2242
+}

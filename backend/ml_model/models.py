@@ -1,13 +1,14 @@
-"""backend/ml_model/models.py — Updated with ModelComparisonResult."""
+"""backend/ml_model/models.py — training runs, model comparisons, validation runs."""
 from django.db import models
 
 
 class ModelTrainingRun(models.Model):
     MODEL_TYPES = [
-        ("gbr",      "GradientBoosting"),
-        ("lstm",     "LSTM (PyTorch)"),
-        ("arima",    "ARIMA"),
-        ("combined", "Combined LSTM+ARIMA"),
+        ("nlinear",  "NLinear (linear baseline)"),
+        ("gbr",      "GBR (baseline)"),
+        ("lstm",     "CNN-BiLSTM (proposed)"),
+        ("arima",    "ARIMA (baseline)"),
+        ("combined", "Adaptive ensemble (CNN-BiLSTM + GBR)"),
     ]
     STATUS_CHOICES = [
         ("running",   "Running"),
@@ -20,7 +21,7 @@ class ModelTrainingRun(models.Model):
     mae         = models.FloatField(null=True, blank=True)
     r2          = models.FloatField(null=True, blank=True)
     accuracy    = models.FloatField(null=True, blank=True)
-    extra_info  = models.JSONField(default=dict, blank=True)   # stores w_lstm/w_arima for combined
+    extra_info  = models.JSONField(default=dict, blank=True)   # per-resource metrics, training info
     error_msg   = models.TextField(blank=True, default="")
     started_at  = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
@@ -36,7 +37,7 @@ class ModelComparisonResult(models.Model):
     """Stores a side-by-side evaluation of all 4 models on the same test series."""
     created_at    = models.DateTimeField(auto_now_add=True)
     series_length = models.IntegerField(default=0)
-    pattern       = models.CharField(max_length=32, default="combined")
+    pattern       = models.CharField(max_length=32, default="bitbrains_trace")
     seed          = models.IntegerField(default=42)
 
     # GBR
@@ -61,16 +62,19 @@ class ModelComparisonResult(models.Model):
     combined_accuracy = models.FloatField(null=True, blank=True)
 
     best_model = models.CharField(max_length=32, default="")
+    # Full metrics for every model incl. baselines (per resource, skill, horizon)
+    metrics    = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
 
 
 class StatisticalValidationRun(models.Model):
-    """Stores results from N-run statistical validation experiments."""
+    """Multi-VM statistical validation. ``n_runs`` is the number of VMs evaluated;
+    the *_mean_r2 columns hold the median CPU R² across VMs."""
     created_at       = models.DateTimeField(auto_now_add=True)
     n_runs           = models.IntegerField(default=20)
-    pattern          = models.CharField(max_length=32, default="combined")
+    pattern          = models.CharField(max_length=32, default="bitbrains_trace")
     steps            = models.IntegerField(default=300)
     elapsed_seconds  = models.FloatField(null=True, blank=True)
     lstm_win_rate    = models.FloatField(null=True, blank=True)
@@ -85,5 +89,4 @@ class StatisticalValidationRun(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"Validation {self.n_runs} runs — LSTM win {self.lstm_win_rate:.0%} ({self.created_at:%Y-%m-%d %H:%M})"
-
+        return f"Validation {self.n_runs} runs ({self.created_at:%Y-%m-%d %H:%M})"

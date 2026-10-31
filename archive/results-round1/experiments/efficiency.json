@@ -1,0 +1,51 @@
+{
+  "cpu_cores": 12,
+  "models": {
+    "persistence": {
+      "parameters": 0,
+      "latency_ms_median": 0.001,
+      "throughput_per_s": 9241887.9,
+      "training_seconds": null
+    },
+    "moving_average": {
+      "parameters": 0,
+      "latency_ms_median": 0.006,
+      "throughput_per_s": 4939271.7,
+      "training_seconds": null
+    },
+    "nlinear": {
+      "parameters": 1300,
+      "latency_ms_median": 0.029,
+      "throughput_per_s": 185477.0,
+      "training_seconds": null
+    },
+    "gbr": {
+      "trees": 4000,
+      "outputs": 20,
+      "latency_ms_median": 93.426,
+      "throughput_per_s": 6945.9,
+      "training_seconds": null
+    },
+    "arima": {
+      "parameters": 21,
+      "latency_ms_median": 18.895,
+      "throughput_per_s": 48.2,
+      "training_seconds": null
+    },
+    "lstm": {
+      "parameters": 365400,
+      "parameters_per_network": 121800,
+      "networks": 3,
+      "latency_ms_median": 5.974,
+      "throughput_per_s": 6579.8,
+      "training_seconds": 351.2
+    },
+    "combined": {
+      "note": "CNN-BiLSTM + GBR + per-resource weights",
+      "latency_ms_median": 89.349,
+      "throughput_per_s": 1008.2,
+      "training_seconds": null
+    }
+  },
+  "note": "Single-process CPU timings on the machine named in summary.json reproducibility."
+}
