@@ -2,17 +2,30 @@
 
 ## Requirements
 
+* Git
 * Python **3.12+** (Django 6)
-* Node.js 20+
+* Node.js 20+ (with npm)
+* `make` (Linux/macOS/WSL; on native Windows use the commands under "Without `make`")
 * ~1 GB disk for the virtual environment (CPU-only PyTorch)
 
-## Local
+## Get the code
+
+```bash
+git clone https://github.com/Floyd-Pinto/MLCloudScheduler.git
+cd MLCloudScheduler
+```
+
+## Run it (Linux, macOS, WSL)
 
 ```bash
 make install     # .venv + requirements.txt (CPU PyTorch) + frontend packages
 make migrate     # create/update backend/db.sqlite3
 make dev         # backend :8000 + frontend :5173
 ```
+
+Open **http://localhost:5173** for the dashboard (the API is on
+http://localhost:8000/api; `curl http://localhost:8000/api/health/` should
+report every model as ready). Stop both with Ctrl+C.
 
 The trained models (`models/`), the processed traces (`datasets/processed/`)
 and the experiment results (`outputs/experiments/`) are in the repository, so
@@ -24,7 +37,7 @@ To regenerate everything from scratch:
 make data          # downloads the 134 MB archive once; prepares 100 training + 30 evaluation VMs
 make train         # ~20 min with a CUDA GPU (~1.5 h CPU only; 3 CNN-BiLSTM seeds on 101 VMs dominate)
 make experiments   # ~10 min (JOBS=6 parallel workers; e.g. make experiments JOBS=2)
-make ablation      # ~30 min; retrains 5 CNN-BiLSTM variants in parallel
+make ablation      # ~10 min with a GPU; retrains 6 CNN-BiLSTM variants
 # or: make reproduce
 ```
 
@@ -34,8 +47,8 @@ Without `make`:
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
-cd backend && python manage.py migrate && python manage.py runserver
-cd frontend && npm install && npm run dev
+(cd backend && python manage.py migrate && python manage.py runserver)   # terminal 1: API on :8000
+(cd frontend && npm install && npm run dev)                              # terminal 2: dashboard on :5173
 ```
 
 On Windows, activate with `.venv\Scripts\activate`.

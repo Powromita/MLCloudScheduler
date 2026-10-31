@@ -75,12 +75,20 @@ Details and limitations: [docs/methodology.md](docs/methodology.md).
 
 ## Quick start
 
+Needs Git, Python 3.12+, Node.js 20+ and `make` (Windows: see
+[docs/setup.md](docs/setup.md)).
+
 ```bash
+git clone https://github.com/Floyd-Pinto/MLCloudScheduler.git
+cd MLCloudScheduler
 make install        # Python venv + pinned requirements + frontend packages
 make install-gpu    # optional: CUDA PyTorch for NVIDIA GPUs
 make migrate
 make dev            # API http://localhost:8000 · dashboard http://localhost:5173
 ```
+
+Then open http://localhost:5173. Full setup guide (Windows, GPU, Docker,
+configuration): [docs/setup.md](docs/setup.md).
 
 Trained models, processed traces and results are in the repo, so the
 dashboard works straight away. To regenerate everything:
