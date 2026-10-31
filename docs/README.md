@@ -3,7 +3,7 @@
 | Document | What it covers |
 |---|---|
 | [methodology.md](methodology.md) | **Start here.** Research question, data, leak-free split, models, schedulers, metrics, statistics, limitations. |
-| [setup.md](setup.md) | Install, run, reproduce, Docker, tests, configuration. |
+| [setup.md](setup.md) | Clone, install, run, reproduce, GPU, Windows, Docker, tests, troubleshooting, configuration. |
 | [data.md](data.md) | Bitbrains columns, normalisation, file layout, loader and split API. |
 | [models.md](models.md) | The CNN-BiLSTM (proposed), baselines and the adaptive ensemble; training pipeline, model selection, artifacts. |
 | [scheduling.md](scheduling.md) | Capacity model, schedulers, adaptive margin, simulator, experiments. |

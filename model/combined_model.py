@@ -23,8 +23,8 @@ Settings
   W is limited by the 64-row history the API passes: each backtest forecast
   needs the LSTM's full input window, so W = 64 − 45 = 19 origins. ``power``
   is chosen in ``fit`` on the validation segment (never the test segment).
-  On the validation segments of 31 Bitbrains VMs, power 8 and per-horizon
-  weights gave the lowest MAE of the variants tried (see the project docs).
+  The chosen value is saved in ``combined_meta.json`` (16 for the current
+  models, picked on the validation segments of 31 Bitbrains VMs).
 
 Interface (same as every forecaster)
   predict(history) -> (5, 4)

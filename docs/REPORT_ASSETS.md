@@ -38,7 +38,7 @@ dashboard always show the same numbers.
 | `forecast_by_vm.csv` | VM × model | Per-VM accuracy; appendix table. |
 | `forecast_by_horizon.csv` | VM × model × horizon × resource | Per-resource and per-horizon breakdowns. |
 | `scheduling_by_vm.csv` | VM × scheduler × target × delay | Raw scheduling outcomes; build any extra plot. |
-| `models/training_summary.json` | model | Training-VM validation/test metrics, the split, and why the scheduling model was chosen. |
+| `models/training_summary.json` | model | Training-VM validation/test metrics, the split, every model's mean validation MAE across 31 VMs (`selection_val_mae`), the best on validation, and the reproducibility record. |
 
 ## Report page
 

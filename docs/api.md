@@ -11,7 +11,7 @@ period; the name is kept for compatibility.
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
 | GET | `status/` | — | Readiness and test metrics for every model (baselines included), plus `meta` (split, `selected_model`, selection rule). `lstm.extra_info.training` holds the CNN-BiLSTM training curve (`history` of train/val loss per epoch, `best_epoch`, window counts). |
-| POST | `train/` | `{"model_type": "nlinear"\|"gbr"\|"arima"\|"lstm"\|"combined"\|"all"}` | **202** `{"job_id", "job"}` — training runs in the background (see Jobs). `lstm` = the CNN-BiLSTM (3 seeds); `combined` = the adaptive ensemble (needs `lstm` and `gbr`). `all` runs the full pipeline incl. model selection (~1 h). **409** with the running job if another job is busy. The finished job's `result.runs` holds the training records. |
+| POST | `train/` | `{"model_type": "nlinear"\|"gbr"\|"arima"\|"lstm"\|"combined"\|"all"}` | **202** `{"job_id", "job"}` — training runs in the background (see Jobs). `lstm` = the CNN-BiLSTM (3 seeds); `combined` = the adaptive ensemble (needs `lstm` and `gbr`). `all` runs the full pipeline (~20 min with a CUDA GPU, ~1.5 h on CPU). **409** with the running job if another job is busy. The finished job's `result.runs` holds the training records. |
 | GET | `history/` | `?model_type=` | Training runs started from the API. |
 | POST | `predict/` | `{"model_type": "gbr", "history": [...]}` | `{"prediction": {"cpu": [5], "memory": [5], "network": [5], "disk": [5]}}`. `history` is ≥ 10 CPU values or `[cpu, mem, net, disk]` rows. |
 | POST | `predict-all/` | `{"history": [...]}` | Forecasts from every model. |

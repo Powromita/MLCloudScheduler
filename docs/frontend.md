@@ -20,8 +20,8 @@ npm run build   # production build in dist/
 | `/results` | Results | The multi-VM study, read from `/ml/experiment-results/`. Forecast table (CI, skill, p), accuracy-vs-workload-level chart, P90 coverage, per-resource accuracy (table + bars), scheduling table per start-up delay and target (with unmet demand at equal cost), paired tests, figures, and a "re-run forecast validation" card (live multi-VM check). |
 | `/report` | Report | One printable page: research question, method, forecast / per-resource / ablation / scheduling tables, figures, limitations. "Print / Save as PDF" uses the browser's print dialog; print CSS switches to black on white and hides the sidebar. |
 | `/real-world` | Dataset | Split tiles, trace browser for VM 193 (steps + offset), tables of the training-pool and evaluation VMs. |
-| `/training` | Model Training | Train one or all models; test-period MAE, RMSE, skill and per-resource MAE; which model the scheduler uses. |
-| `/comparison` | Model Comparison | Every model, baselines included, on one test slice; forecast-vs-actual chart with toggles. |
+| `/training` | Model Training | Train one or all models as a background job (progress polled); test-period MAE, RMSE, skill and per-resource MAE; which model the scheduler uses. |
+| `/comparison` | Model Comparison | Every model, baselines included, on one test slice; accuracy table; forecast-vs-actual chart with toggles and the CNN-BiLSTM P90 band; PNG export. |
 | `/findings` | Scheduler Lab | Reactive vs predictive (vs oracle) on one test slice, with target, model and margin settings; demand-vs-capacity chart. |
 | `/metrics`, `/logs`, `/anomaly` | Logs (muted in the sidebar) | Debugging views: everything run from the dashboard, step by step. Not part of the presentation. |
 
@@ -33,7 +33,8 @@ Sidebar order: **Research** (Overview, Methodology, CNN-BiLSTM, Results, Report)
 
 | File | Contents |
 |---|---|
-| `src/constants/modelConfig.js` | Model labels and roles (proposed / baseline / naive / ensemble), chart colours, `schedulerLabel()`, formatting helpers, `deltaClass()`, chart-data helpers (`bestEpoch`, `skillVsLoadPoints`, `ablationRows`, `perResourceRows`, `explainSeries`). |
+| `src/constants/modelConfig.js` | Model labels and roles (proposed / baseline / naive / experimental), chart colours, `schedulerLabel()`, formatting helpers, `deltaClass()`, chart-data helpers (`bestEpoch`, `skillVsLoadPoints`, `ablationRows`, `perResourceRows`, `explainSeries`). |
+| `src/components/Sidebar.jsx` | Navigation groups and the backend health dot (`/api/health/`). |
 | `src/components/ui.jsx` | `StatBox`, `PageHeader`, `Callout`, `Empty`, `Loading`, `RoleBadge`. |
 | `src/charts/ForecastChart.jsx` | Actual vs forecasts, with the CNN-BiLSTM P90 band when available. |
 | `src/charts/ArchitectureDiagram.jsx` | Inline-SVG diagram of the CNN-BiLSTM pipeline. |
@@ -45,11 +46,13 @@ Sidebar order: **Research** (Overview, Methodology, CNN-BiLSTM, Results, Report)
 | `src/components/ExplainPanel.jsx` | "Explain a forecast" panel (CNN-BiLSTM page). |
 | `src/charts/ComparisonChart.jsx` | `DemandCapacityChart`: demand vs each scheduler's capacity. |
 | `src/charts/WorkloadChart.jsx` | Four-resource trace. |
-| `src/services/api.js` | One function per endpoint. |
+| `src/services/api.js` | One function per endpoint, plus `runJob()` to start a background job and poll it. |
+| `src/__tests__/` | Vitest tests for the chart/data helpers and the API client. |
 
 Models are shown with a role badge: **proposed** (CNN-BiLSTM), **baseline**
-(GBR, ARIMA), **naive** (persistence, moving average) and **ensemble** (the
-adaptive CNN-BiLSTM + GBR ensemble).
+(NLinear, GBR, ARIMA), **naive** (persistence, moving average) and
+**experimental** (the adaptive CNN-BiLSTM + GBR ensemble; internal role key
+`ensemble`).
 
 Removed components (radar chart with a made-up axis, unused pages, charts and
 assets) are in `archive/frontend/`.

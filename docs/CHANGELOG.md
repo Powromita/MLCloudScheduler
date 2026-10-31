@@ -1,5 +1,11 @@
 # Changelog
 
+## Documentation pass (after Phase 3)
+
+* **Setup:** clone step, what to open after `make dev`, working no-`make` commands, troubleshooting table; README quick start links to it.
+* **Accuracy fixes:** health endpoint lives in `ml_model` (not `jobs`); architecture diagram and layout include the jobs app, paper export and `outputs/paper/`; `model/README.md` describes the ensemble correctly (CNN-BiLSTM + GBR, online weights) and lists NLinear and `repro.py`; role badges are "experimental" for the ensemble; reproduce times and steps updated; NLinear cited as AAAI 2023; ensemble `p` = 16 noted.
+* **Code:** `prepare_training_pool()` defaults to `config.TRAIN_POOL_SIZE` (100) instead of 20.
+
 ## Phase 3 Round 2 — bigger training pool
 
 * **Training pool 50 → 100 VMs** (101 with VM 193; `TRAIN_POOL_SIZE = 100`, `make data` uses `--train-vms 100`).

@@ -53,7 +53,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
-from model.config import TRAIN_FRACTION  # noqa: E402
+from model.config import TRAIN_FRACTION, TRAIN_POOL_SIZE  # noqa: E402
 
 RAW_DIR = os.path.join(REPO_ROOT, "datasets", "raw")
 PROCESSED_DIR = os.path.join(REPO_ROOT, "datasets", "processed")
@@ -238,7 +238,7 @@ def prepare_vm_collection(n_vms: int = 30, seed: int = 7) -> list[str]:
     return [vm["vm_id"] for vm in chosen]
 
 
-def prepare_training_pool(n_vms: int = 20, seed: int = 11) -> list[str]:
+def prepare_training_pool(n_vms: int = TRAIN_POOL_SIZE, seed: int = 11) -> list[str]:
     """Pick ``n_vms`` busy, full-length VMs for *training*.
 
     Excludes the primary VM and every evaluation VM, so the evaluation VMs

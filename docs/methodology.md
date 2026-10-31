@@ -47,7 +47,7 @@ Every VM is split **in time order**, never shuffled:
 | Segment | Share | Steps (5,000-step VM) | Used for |
 |---|---|---|---|
 | train | 70% | 0 – 3,500 | model parameters, scalers, ARIMA order, anomaly detector |
-| validation | 10% | 3,500 – 4,000 | LSTM early stopping, ensemble weights, choosing the scheduling model, design choices |
+| validation | 10% | 3,500 – 4,000 | LSTM early stopping, ensemble weights, hyperparameter tuning, adopting Round 2, design choices |
 | test | 20% | 4,000 – 5,000 | **every reported number** |
 
 A forecast for step *t* may read history before *t*, from any segment. That is
@@ -77,7 +77,7 @@ all four resources.
 |---|---|---|
 | Persistence | naive baseline | Every future step = last value. |
 | Moving average | naive baseline | Every future step = mean of the last 6 steps (30 min). |
-| NLinear | linear baseline | One linear layer per resource on the last 64 steps minus the last value (Zeng et al., 2022), fitted with ridge regression. |
+| NLinear | linear baseline | One linear layer per resource on the last 64 steps minus the last value (Zeng et al., AAAI 2023), fitted with ridge regression. |
 | GBR | ML baseline | Gradient boosting on the last 20 steps; predicts the change from the last value. |
 | ARIMA | statistical baseline | One per resource; (p,d,q) by AIC on training data; parameters fixed. |
 | **CNN-BiLSTM** | **proposed** | Per-window normalisation (RevIN) → engineered features → Conv1D → 2 × BiLSTM → attention → P50/P90 heads. Trained on 101 VMs; average of 3 networks trained with different seeds. |
@@ -91,7 +91,7 @@ all four resources.
   failed on quiet VMs. Doubling the training pool (Round 2, 51 → 101 VMs)
   brought it to 2.19; the new models were adopted only because validation
   improved.
-* the CNN-BiLSTM size and learning rate, and the ensemble's sharpness `p`
+* the CNN-BiLSTM hyperparameters (hidden size, dropout, learning rate, batch size; GPU search in Round 2 — the defaults won) and the ensemble's sharpness `p`
 * the absolute-error loss
 * the scheduler uses the proposed CNN-BiLSTM by design. The model with the
   lowest mean validation MAE across all VMs (currently the experimental
@@ -168,10 +168,12 @@ with no margin, makes exactly the same decisions as the reactive scheduler.
 ## 8. Reproducing
 
 ```bash
-make install      # Python + Node dependencies
-make data         # primary trace + 30 evaluation VMs (downloads ~134 MB once)
-make train        # ~3 min; writes models/ and models/training_summary.json
+make install      # Python + Node dependencies (make install-gpu for CUDA)
+make data         # primary trace + 100 training VMs + 30 evaluation VMs (downloads ~134 MB once)
+make train        # ~20 min with a GPU (~1.5 h CPU); writes models/ and models/training_summary.json
 make experiments  # ~10 min with JOBS=6; writes outputs/experiments/
+make ablation     # ~10 min with a GPU; writes outputs/experiments/ablation.json
+make paper        # efficiency benchmark + LaTeX tables and PDF figures in outputs/paper/
 ```
 
 All random seeds are fixed, so re-running gives the same numbers up to small

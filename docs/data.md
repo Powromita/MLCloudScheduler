@@ -39,7 +39,7 @@ datasets/
 | `load()` | Returns the primary trace `(5000, 4)`. Read-only: it rebuilds from the raw CSV only if the processed file is missing. |
 | `build_primary()` | Rebuilds the primary trace from the raw CSV, or from the archive. |
 | `prepare_vm_collection(n_vms=30, seed=7)` | Picks busy, full-length evaluation VMs (excluding VM 193) and saves them. |
-| `prepare_training_pool(n_vms=20, seed=11)` | Picks extra *training* VMs with the same rules, excluding VM 193 and every evaluation VM. |
+| `prepare_training_pool(n_vms=TRAIN_POOL_SIZE (100), seed=11)` | Picks extra *training* VMs with the same rules, excluding VM 193 and every evaluation VM. |
 | `list_vms()`, `load_vm(id)` | Access the evaluation VMs. `load_vm("primary")` returns VM 193. |
 | `list_train_vms()`, `load_train_vm(id)` | Access the training-pool VMs. |
 | `ensure_archive()` | Downloads the archive with resume support. Set `BITBRAINS_ZIP` to use a copy elsewhere. |

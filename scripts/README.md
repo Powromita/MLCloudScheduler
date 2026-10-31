@@ -10,7 +10,8 @@
 ```bash
 python scripts/run_experiments.py --jobs 6          # all prepared VMs
 python scripts/run_experiments.py --vms 5 --jobs 2  # quick run
-python scripts/run_ablation.py --jobs 5             # ~30 min on a 12-core CPU
+python scripts/run_ablation.py --jobs 3 --threads 2 # ~10 min with a GPU
+MPLBACKEND=Agg python scripts/benchmark_models.py && python scripts/export_paper.py   # = make paper
 ```
 
-Both need the trained models in `models/` (run `make train` first).
+All of them need the trained models in `models/` (run `make train` first).

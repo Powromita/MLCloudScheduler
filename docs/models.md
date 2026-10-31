@@ -28,7 +28,7 @@ Shared constants are in `model/config.py`:
 
 One linear layer per resource: the last 64 steps minus the last value → the
 change over the next 5 steps (Zeng et al., "Are Transformers Effective for
-Time Series Forecasting?", 2022). Fitted with ridge regression on the same
+Time Series Forecasting?", AAAI 2023). Fitted with ridge regression on the same
 multi-VM pool. It answers whether the deep model beats a well-normalised
 linear one.
 
@@ -112,7 +112,7 @@ follow recent accuracy.
   history, so the ensemble is stateless.
 * With too few recent errors it falls back to prior weights (inverse validation
   MAE).
-* `p` is chosen on validation data from {2, 4, 8, 16}.
+* `p` is chosen on validation data from {2, 4, 8, 16} (16 for the current models).
 * **Why:** the two components are best on different VMs and at different times,
   so fixed weights lose. Following whichever was recently more accurate wins on
   validation.

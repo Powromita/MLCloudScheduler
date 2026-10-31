@@ -120,6 +120,18 @@ make test-frontend # Vitest
 make test-api      # smoke test against a running backend
 ```
 
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Dashboard shows "Backend offline" | Start the API (`make backend` or `make dev`) and check `curl http://localhost:8000/api/health/`. If the API runs elsewhere, set `VITE_API_URL` before `npm run dev`. |
+| Port 8000 or 5173 already in use | Stop the other process, or run `python manage.py runserver 8001` / `npx vite --port 5174` (then set `VITE_API_URL` to match). |
+| `npm: command not found` in `make` | Install Node.js 20+ (or nvm); the Makefile loads nvm automatically if it is in `~/.nvm`. |
+| A model shows as not ready | The repository ships trained models in `models/`; if they were deleted, run `make train`. |
+| `make data` download fails or stops | It resumes on the next run. Or download the archive manually and set `BITBRAINS_ZIP` to its path. |
+| CUDA not used | Run `make install-gpu`, then check `python -c "import torch; print(torch.cuda.is_available())"`. `ML_DEVICE=cpu` forces the CPU. |
+| Training job returns 409 | Another background job is running; wait for it (`GET /api/jobs/`). |
+
 ## Configuration
 
 | Variable | Default | Used by |

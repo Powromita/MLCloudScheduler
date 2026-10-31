@@ -18,8 +18,9 @@ flowchart LR
   end
   X --> R[scripts/run_experiments.py] --> O[(outputs/experiments\nsummary.json · ablation.json · CSV · PNG)]
   T --> AB[scripts/run_ablation.py] --> O
+  O --> PX[scripts/benchmark_models.py\nscripts/export_paper.py] --> PP[(outputs/paper\nLaTeX tables · PDF figures)]
   subgraph Backend — Django REST
-    API[ml_model · scheduler · evaluation\nsimulation · metrics · anomaly]
+    API[ml_model · scheduler · evaluation\nsimulation · metrics · anomaly · jobs]
   end
   I --> API
   SC --> API
@@ -34,7 +35,7 @@ flowchart LR
 |---|---|---|
 | Data | `data/` | Download and normalise Bitbrains traces; pick the training-pool and evaluation VMs (disjoint). |
 | Research core | `model/` | Split, models, metrics, schedulers, simulator, experiments. It has no Django dependency, so it is usable from scripts and tests. |
-| Experiments | `scripts/run_experiments.py`, `scripts/run_ablation.py` | Multi-VM study (tables, JSON, figures) and the CNN-BiLSTM ablation. |
+| Experiments | `scripts/` | Multi-VM study (`run_experiments.py`), CNN-BiLSTM ablation (`run_ablation.py`), efficiency benchmark (`benchmark_models.py`), LaTeX/PDF export for the paper (`export_paper.py`). |
 | API | `backend/` | Thin Django apps that call the research core and store runs. |
 | UI | `frontend/` | React + Vite + Chart.js dashboard. |
 
@@ -47,13 +48,13 @@ history length, split fractions and paths. The backend reads them through
 
 | App | Purpose |
 |---|---|
-| `ml_model` | Training, status, prediction, model comparison, multi-VM validation, experiment results and figures. |
+| `ml_model` | Training, status, prediction, model comparison, multi-VM validation, explain-a-forecast, experiment results and figures, `/api/health/`. |
 | `scheduler` | Reactive, predictive and oracle runs on test-period slices; per-step actions. |
 | `evaluation` | Paired reactive-vs-predictive results. |
 | `simulation` | Dataset info, trace preview, saved slices. |
 | `metrics` | Aggregates over scheduler runs. |
 | `anomaly` | Anomaly checks logged during predictive runs. |
-| `jobs` | Background jobs for long work (training, multi-VM validation): one worker thread, 202 + polling, stale jobs failed after a restart. Also `/api/health/`. |
+| `jobs` | Background jobs for long work (training, multi-VM validation): one worker thread, 202 + polling, stale jobs failed after a restart. |
 
 ## Repository layout
 
@@ -62,11 +63,12 @@ model/            research core (see docs/models.md, docs/scheduling.md)
 data/             Bitbrains loader
 datasets/         processed traces (+ git-ignored archive cache)
 models/           trained artifacts + training_summary.json (training can stage elsewhere with ML_MODEL_DIR)
-scripts/          run_experiments.py, run_ablation.py
-outputs/          experiments/ — results used by the Results page and the report
+scripts/          run_experiments.py, run_ablation.py, benchmark_models.py, export_paper.py
+outputs/          experiments/ (Results page) · paper/ (LaTeX tables, PDF figures) · ablation_models/
 backend/          Django project (config/ + 7 apps incl. jobs)
 frontend/         React app
-tests/test_model/ unit tests for the research core
+tests/test_model/ unit tests for the research core (backend tests live in each app's tests.py)
+.github/workflows CI: tests, lint and build on every push
 docs/             documentation
 archive/          superseded code, docs and outputs (kept for reference)
 ```
