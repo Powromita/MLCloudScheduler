@@ -2,7 +2,7 @@
 # Sections 1–2: Evolution Summary & Implementation Status
 
 > **ML-Based Adaptive Cloud Resource Scheduling**
-> Floyd Pinto · Adveat Sankhe · Powromita Ughade | Guide: Prof. Anand Godbole
+> Floyd Pinto
 > Sardar Patel Institute of Technology, Mumbai | Generated: 2026-05-11
 
 ---
