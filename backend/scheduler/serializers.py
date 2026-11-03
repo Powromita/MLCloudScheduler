@@ -44,3 +44,26 @@ class RunSchedulerSerializer(serializers.Serializer):
     model_type = serializers.ChoiceField(choices=list(ALL_MODELS), required=False, allow_null=True)
     use_margin = serializers.BooleanField(default=True)
     include_oracle = serializers.BooleanField(default=False)
+
+
+class WhatIfSerializer(serializers.Serializer):
+    """Custom demand for the what-if simulator (values 0–100 per resource)."""
+    demand = serializers.DictField(child=serializers.ListField(
+        child=serializers.FloatField(min_value=0, max_value=100), min_length=1, max_length=400))
+    warmup = serializers.IntegerField(min_value=0, max_value=200, default=0)
+    target_util = serializers.FloatField(min_value=0.5, max_value=0.9, default=0.7)
+    delay_minutes = serializers.ChoiceField(choices=[5, 15], default=5)
+    model_type = serializers.ChoiceField(choices=list(ALL_MODELS), required=False, allow_null=True)
+    use_margin = serializers.BooleanField(default=True)
+    include_oracle = serializers.BooleanField(default=True)
+
+    def validate_demand(self, value):
+        unknown = set(value) - {"cpu", "memory", "network", "disk"}
+        if unknown:
+            raise serializers.ValidationError(f"Unknown resources: {sorted(unknown)}")
+        if not value:
+            raise serializers.ValidationError("Give values for at least one resource.")
+        n = max(len(v) for v in value.values())
+        if n < 12:
+            raise serializers.ValidationError("Give at least 12 values (one hour).")
+        return value

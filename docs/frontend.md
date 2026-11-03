@@ -22,12 +22,13 @@ npm run build   # production build in dist/
 | `/real-world` | Dataset | Split tiles, trace browser for VM 193 (steps + offset), tables of the training-pool and evaluation VMs. |
 | `/training` | Model Training | Train one or all models as a background job (progress polled); test-period MAE, RMSE, skill and per-resource MAE; which model the scheduler uses. |
 | `/comparison` | Model Comparison | Every model, baselines included, on one test slice; accuracy table; forecast-vs-actual chart with toggles and the CNN-BiLSTM P90 band; PNG export. |
-| `/findings` | Scheduler Lab | Reactive vs predictive (vs oracle) on one test slice, with target, model and margin settings; demand-vs-capacity chart. |
+| `/findings` | Scheduler Lab | Reactive vs predictive (vs oracle) on one test slice, with target, model and margin settings; demand-vs-capacity charts for all four resources. |
+| `/what-if` | What-if Simulator | Pick a real test-period slice of any of the 31 VMs, or build a workload (scenario presets with base/peak per resource, or typed values) for CPU, memory, network and disk; the model forecasts it live and reactive, predictive and oracle schedulers run on it. Unmet demand per resource, capacity cost, and four demand/forecast/capacity charts. |
 | `/metrics`, `/logs`, `/anomaly` | Logs (muted in the sidebar) | Debugging views: everything run from the dashboard, step by step. Not part of the presentation. |
 
 Sidebar order: **Research** (Overview, Methodology, CNN-BiLSTM, Results, Report) ·
 **Data & Models** (Dataset, Model Training, Model Comparison) · **Experiments**
-(Scheduler Lab) · **Logs** (Metrics, Run Logs, Anomaly Log).
+(Scheduler Lab, What-if Simulator) · **Logs** (Metrics, Run Logs, Anomaly Log).
 
 ## Shared code
 

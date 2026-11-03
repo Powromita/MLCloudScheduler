@@ -56,9 +56,32 @@ Shared request body:
 |---|---|---|
 | POST | `reactive/` | Run with per-step `actions`. |
 | POST | `predictive/` | Same, with `forecast_model` and `use_margin`. |
-| POST | `compare/` | `{"evaluation_id", "reactive", "predictive", "oracle"?}`. Both runs use the same slice. |
+| POST | `compare/` | `{"evaluation_id", "reactive", "predictive", "oracle"?, "demand"}`. Both runs use the same slice; `demand` holds the raw CPU, memory, network and disk of that slice for charts. |
+| POST | `what-if/` | Schedulers on demand you supply (see below). Nothing is stored. |
+| GET | `real-slice/?vm=890&offset=288&steps=144` | A held-out test-period slice of VM 193 (`primary`) or one of the 30 unseen evaluation VMs, with the 64 steps before it as history: `{vm_id, seen_in_training, offset, test_steps, warmup, demand, vms}`. Feed `demand` and `warmup` to `what-if/`. |
 | GET | `runs/` | Run summaries (newest 200). |
 | GET | `runs/<id>/` | One run with its actions. |
+
+### What-if simulator — `POST /api/scheduler/what-if/`
+
+```json
+{
+  "demand": {"cpu": [30, 31, ...], "memory": [...], "network": [...], "disk": [...]},  // 0–100, 12–400 values
+  "warmup": 64,             // leading rows that are history only (padded to 64 with the first row)
+  "target_util": 0.7,       // 0.5–0.9
+  "delay_minutes": 15,      // capacity start-up delay: 5 or 15
+  "model_type": null,       // null = the proposed CNN-BiLSTM
+  "use_margin": true,
+  "include_oracle": true
+}
+```
+
+Shorter series repeat their last value; at most 288 steps (one day) are simulated.
+Returns `demand` and `forecast` (the model's forecast made 5 minutes earlier) per
+resource, `forecast_mae` and `persistence_mae` (5 minutes ahead), and per scheduler `capacity`, `unmet_rate`,
+`unmet_steps`, `unmet_by_resource`, `avg_capacity` and `scale_ups`. The
+predictive scheduler calls the model live at every step, on the same simulator
+as the experiments.
 
 Run summary fields:
 

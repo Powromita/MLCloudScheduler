@@ -38,6 +38,8 @@ export const schedulerAPI = {
   runReactive:   (data) => api.post('/scheduler/reactive/', data),
   runPredictive: (data) => api.post('/scheduler/predictive/', data),
   compare:       (data) => api.post('/scheduler/compare/', data),
+  whatIf:        (data) => api.post('/scheduler/what-if/', data, { timeout: 120000 }),
+  realSlice:     (params) => api.get('/scheduler/real-slice/', { params }),
   listRuns:      () => api.get('/scheduler/runs/'),
   getRun:        (id) => api.get(`/scheduler/runs/${id}/`),
 };

@@ -117,7 +117,7 @@ every push.
 |---|---|
 | Research | Overview · Methodology · CNN-BiLSTM (architecture, training curve, ablation, explain a forecast) · Results · Report (printable) |
 | Data & Models | Dataset · Model Training (background jobs) · Model Comparison (forecast vs actual + P90 band) |
-| Experiments | Scheduler Lab (reactive vs predictive vs oracle) |
+| Experiments | Scheduler Lab (reactive vs predictive vs oracle), What-if Simulator (your own workload) |
 | Logs | Metrics · Run Logs · Anomaly Log |
 
 ## Repository

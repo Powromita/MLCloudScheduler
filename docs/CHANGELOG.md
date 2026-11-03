@@ -1,5 +1,11 @@
 # Changelog
 
+## What-if Simulator
+
+* **New page `/what-if`:** run on a **real Bitbrains VM** (held-out test period of VM 193 or the 30 unseen VMs; default VM 890), or give the models a workload for all four resources (scenario presets with base/peak levels, noise and seed, or typed values). The CNN-BiLSTM (or any model) forecasts it live; reactive, predictive and oracle schedulers run on the same simulator as the experiments. Shows unmet demand per resource, capacity cost and four demand/forecast/capacity charts.
+* **New endpoints** `POST /api/scheduler/what-if/` (not stored) and `GET /api/scheduler/real-slice/`; the result includes the model's 5-minute forecast error next to persistence. Tests added (218 in total).
+* **Scheduler Lab:** the chart now shows CPU, memory, network and disk (the compare endpoint returns the slice's raw demand), instead of CPU only.
+
 ## Documentation pass (after Phase 3)
 
 * **Setup:** clone step, what to open after `make dev`, working no-`make` commands, troubleshooting table; README quick start links to it.

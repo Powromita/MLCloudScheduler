@@ -18,6 +18,7 @@ const NAV = [
   ]},
   { section: 'Experiments', items: [
     { to: '/findings',    label: 'Scheduler Lab' },
+    { to: '/what-if',     label: 'What-if Simulator' },
   ]},
   // Debugging views — not part of the presentation, so shown muted.
   { section: 'Logs', muted: true, items: [

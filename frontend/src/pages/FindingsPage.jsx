@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { getApiErrorMessage, mlAPI, schedulerAPI } from '../services/api';
 import { DemandCapacityChart } from '../charts/ComparisonChart';
+import { ResourceCapacityCharts } from '../charts/ResourceCapacityCharts';
 import { ALL_MODELS, MODEL_META, deltaClass, fmt } from '../constants/modelConfig';
 import { Callout, PageHeader } from '../components/ui';
 
@@ -151,12 +152,20 @@ export default function FindingsPage() {
           </div>
 
           <div className="card">
-            <div className="section-title">Demand vs capacity</div>
-            <DemandCapacityChart ref={chartRef} runs={[
-              { key: 'reactive', label: 'Reactive', actions: r.actions },
-              { key: 'predictive', label: 'Predictive', actions: p.actions },
-              ...(o ? [{ key: 'oracle', label: 'Oracle', actions: o.actions }] : []),
-            ]} />
+            <div className="section-title">Demand vs capacity, all four resources</div>
+            {result.demand ? (
+              <ResourceCapacityCharts demand={result.demand} runs={[
+                { key: 'reactive', label: 'Reactive', capacity: r.actions.map(a => a.capacity) },
+                { key: 'predictive', label: 'Predictive', capacity: p.actions.map(a => a.capacity) },
+                ...(o ? [{ key: 'oracle', label: 'Oracle', capacity: o.actions.map(a => a.capacity) }] : []),
+              ]} />
+            ) : (
+              <DemandCapacityChart ref={chartRef} runs={[
+                { key: 'reactive', label: 'Reactive', actions: r.actions },
+                { key: 'predictive', label: 'Predictive', actions: p.actions },
+                ...(o ? [{ key: 'oracle', label: 'Oracle', actions: o.actions }] : []),
+              ]} />
+            )}
           </div>
 
           <div className="card">

@@ -106,7 +106,7 @@ def scheduling_table(summary):
             e = block[key][target]
             at_cost = e["sla_violation_rate"]["mean"] if key == "reactive" else \
                 eq.get(key, {}).get(target, {}).get("unmet_at_equal_capacity")
-            rows.append([f"{delay * meta['step_minutes']} min", name.format(sel_label=LABEL.get(sel, sel)),
+            rows.append([f"{delay * meta['step_minutes']} min", name.format(sel_label=LABEL.get(sel, sel).replace(" (proposed)", "")),
                          f(e["sla_violation_rate"]["mean"]), f(e["avg_capacity"]["mean"]),
                          f(at_cost), f(e["scale_up_count"]["mean"], 1)])
     table("table_scheduling",

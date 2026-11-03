@@ -126,3 +126,67 @@ class SchedulerResearchTests(TestCase):
     def test_invalid_target_rejected(self):
         response = self.client.post("/api/scheduler/reactive/", {"target_util": 1.5}, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class WhatIfTests(TestCase):
+    """What-if simulator: schedulers on demand supplied by the user."""
+
+    def setUp(self):
+        self.client = APIClient()
+        # 64 history steps at 30, then 40 steps with a burst to 90 on network.
+        base = [30.0] * 104
+        net = [20.0] * 64 + [20.0] * 10 + [90.0] * 10 + [20.0] * 20
+        self.payload = {"demand": {"cpu": base, "memory": base, "network": net, "disk": base},
+                        "warmup": 64, "model_type": "persistence", "delay_minutes": 15}
+
+    def test_returns_all_resources_and_schedulers(self):
+        response = self.client.post("/api/scheduler/what-if/", self.payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        body = response.data
+        self.assertEqual(body["steps"], 40)
+        self.assertEqual(set(body["demand"]), {"cpu", "memory", "network", "disk"})
+        self.assertEqual(set(body["schedulers"]), {"reactive", "predictive", "oracle"})
+        for sched in body["schedulers"].values():
+            self.assertEqual(len(sched["capacity"]), 40)
+        self.assertEqual(len(body["forecast"]["network"]), 40)
+
+    def test_burst_causes_reactive_unmet_demand_but_not_oracle(self):
+        body = self.client.post("/api/scheduler/what-if/", self.payload, format="json").data
+        self.assertGreater(body["schedulers"]["reactive"]["unmet_by_resource"]["network"], 0)
+        self.assertEqual(body["schedulers"]["oracle"]["unmet_steps"], 0)
+
+    def test_short_series_are_padded_with_history(self):
+        payload = {"demand": {"cpu": [40.0] * 20}, "model_type": "persistence"}
+        body = self.client.post("/api/scheduler/what-if/", payload, format="json").data
+        self.assertEqual(body["steps"], 20)
+        self.assertEqual(body["warmup"], 64)
+
+    def test_rejects_out_of_range_and_too_short_input(self):
+        bad = {"demand": {"cpu": [150.0] * 20}}
+        self.assertEqual(self.client.post("/api/scheduler/what-if/", bad, format="json").status_code, 400)
+        short = {"demand": {"cpu": [40.0] * 5}}
+        self.assertEqual(self.client.post("/api/scheduler/what-if/", short, format="json").status_code, 400)
+
+    def test_compare_returns_demand_for_all_resources(self):
+        payload = {"steps": 60, "seed": 0, "model_type": "persistence"}
+        body = self.client.post("/api/scheduler/compare/", payload, format="json").data
+        self.assertEqual(set(body["demand"]), {"cpu", "memory", "network", "disk"})
+        self.assertEqual(len(body["demand"]["cpu"]), len(body["reactive"]["actions"]))
+
+
+class RealSliceTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_real_slice_has_history_and_runs_through_what_if(self):
+        body = self.client.get("/api/scheduler/real-slice/", {"vm": "primary", "steps": 48}).data
+        self.assertEqual(body["warmup"], 64)
+        self.assertEqual(len(body["demand"]["cpu"]), 64 + 48)
+        self.assertIn("primary", body["vms"])
+        run = self.client.post("/api/scheduler/what-if/", {
+            "demand": body["demand"], "warmup": body["warmup"], "model_type": "persistence"},
+            format="json").data
+        self.assertEqual(run["steps"], 48)
+
+    def test_unknown_vm_rejected(self):
+        self.assertEqual(self.client.get("/api/scheduler/real-slice/", {"vm": "nope"}).status_code, 400)

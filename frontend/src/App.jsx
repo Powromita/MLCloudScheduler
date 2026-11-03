@@ -10,6 +10,7 @@ import RealWorldDatasetPage      from './pages/RealWorldDatasetPage';
 import TrainingPage              from './pages/TrainingPage';
 import ModelComparisonPage       from './pages/ModelComparisonPage';
 import FindingsPage              from './pages/FindingsPage';
+import WhatIfPage                from './pages/WhatIfPage';
 import ReportPage                from './pages/ReportPage';
 import MetricsPage               from './pages/MetricsPage';
 import LogsPage                  from './pages/LogsPage';
@@ -32,6 +33,7 @@ export default function App() {
             <Route path="/training"               element={<TrainingPage />} />
             <Route path="/comparison"             element={<ModelComparisonPage />} />
             <Route path="/findings"               element={<FindingsPage />} />
+            <Route path="/what-if"                element={<WhatIfPage />} />
             <Route path="/metrics"                element={<MetricsPage />} />
             <Route path="/logs"                   element={<LogsPage />} />
             <Route path="/anomaly"                element={<AnomalyLogPage />} />
