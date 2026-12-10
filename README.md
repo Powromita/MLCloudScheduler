@@ -156,9 +156,6 @@ archive/      superseded code, docs and results (kept for reference)
 | 3 | May–Oct 2026 | Leak-free evaluation on Bitbrains, CNN-BiLSTM improvements, ablation, statistics, dashboard | done |
 | 4 | Nov 2026 | CNN-BiLSTM forecaster driving Kubernetes autoscaling ([plan](docs/PHASE_4_PLAN.md)) | planned |
 
-## Work done by
-
-Floyd Pinto
 
 ## License
 
